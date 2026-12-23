@@ -1,0 +1,17 @@
+-- | The sizes FIPS 205 Table 2 gives each set: public key and signature bytes.
+
+import slh-dsa/dsa
+
+export size-checks
+
+expected-sig: SlhParams -> Nat
+expected-sig p = case p of
+  SlhSha2128s -> 7856; SlhShake128s -> 7856; SlhSha2128f -> 17088; SlhShake128f -> 17088
+  SlhSha2192s -> 16224; SlhShake192s -> 16224; SlhSha2192f -> 35664; SlhShake192f -> 35664
+  SlhSha2256s -> 29792; SlhShake256s -> 29792; SlhSha2256f -> 49856; SlhShake256f -> 49856
+
+size-checks: SlhParams -> List (String, Bool)
+size-checks p = [
+  ("signature size per Table 2", slh-signature-size p == expected-sig p),
+  ("public key 2n", slh-public-key-size p == 2 * param-n p),
+  ("name round trip", case slh-params-from-name (slh-params-name p) of Some q -> slh-params-name q == slh-params-name p; None -> False)]

@@ -1,0 +1,89 @@
+-- | What the library refuses: wrong lengths of seed, key, randomness, context and signature,
+-- and signatures changed in each of their three parts. Each check is a named Bool; the suite
+-- prints the names of those that fail.
+
+import algebra/bits
+import data/bytes
+import data/result
+import slh-dsa/dsa
+import slh-dsa/util
+
+export refusal-checks
+
+-- | n bytes of a counting pattern starting at s.
+pattern: Nat -> Nat -> Bytes
+pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+
+#[decreases(left)]
+fill: Bytes -> Nat -> Nat -> Nat -> Unit
+fill b i left s =
+  if left == 0 then ()
+  else let _ = put-u8 b i (wrapping-u64-to-u8 (u64-of (i + s))) in fill b (i + 1) (left - 1) s
+
+-- | x - 1, or 0.
+less1: Nat -> Nat
+less1 x = if x >= 1 then x - 1 else 0
+
+is-err: Result SlhError a -> Bool
+is-err r = case r of Err _ -> True; Ok _ -> False
+
+-- | b with byte i's lowest bit flipped, a fresh copy.
+flip: Bytes -> Nat -> Bytes
+flip b i =
+  let
+    c = slice b 0 (bytes-len b)
+    _ = put-u8 c i (get-u8 c i ^ 1)
+  in c
+
+key-of: SlhParams -> Result SlhError SlhPrivateKey
+key-of p = slh-keygen p (pattern (3 * param-n p) 7)
+
+-- | The checks for one parameter set, (name, passed).
+refusal-checks: SlhParams -> List (String, Bool)
+refusal-checks p = case key-of p of
+  Err _ -> [("keygen", False)]
+  Ok sk ->
+    let
+      n = param-n p
+      pk = slh-public-key-of sk
+      msg = pattern 33 1
+      ctx = pattern 5 9
+      sig-r = slh-sign sk msg ctx None
+    in case sig-r of
+      Err _ -> [("sign", False)]
+      Ok sig ->
+        let
+          size = slh-signature-size p
+          fors-end = n + param-k p * (1 + param-a p) * n
+        in [
+          ("signature size", bytes-len sig == size),
+          ("round trip", slh-verify pk msg ctx sig),
+          ("deterministic repeats", case slh-sign sk msg ctx None of Ok s2 -> s2 == sig; Err _ -> False),
+          ("hedged differs", case slh-sign sk msg ctx (Some (pattern n 3)) of Ok s3 -> not (s3 == sig) && slh-verify pk msg ctx s3; Err _ -> False),
+          ("seed too short", is-err (slh-keygen p (pattern (less1 (3 * n)) 0))),
+          ("seed too long", is-err (slh-keygen p (pattern (3 * n + 1) 0))),
+          ("one seed short", is-err (slh-keygen-internal p (pattern n 0) (pattern (less1 (n)) 0) (pattern n 0))),
+          ("private key short", is-err (slh-private-key p (pattern (less1 (4 * n)) 0))),
+          ("private key long", is-err (slh-private-key p (pattern (4 * n + 1) 0))),
+          ("public key short", is-err (slh-public-key p (pattern (less1 (2 * n)) 0))),
+          ("public key empty", is-err (slh-public-key p (bytes-new 0))),
+          ("randomness short", is-err (slh-sign sk msg ctx (Some (pattern (less1 (n)) 0)))),
+          ("context 255 signs", not (is-err (slh-sign-internal sk msg None)) && not (is-err (slh-sign sk msg (pattern 255 0) None))),
+          ("context 256 refused", is-err (slh-sign sk msg (pattern 256 0) None)),
+          ("context 256 never verifies", not (slh-verify pk msg (pattern 256 0) sig)),
+          ("signature one short", not (slh-verify pk msg ctx (slice sig 0 (less1 (size))))),
+          ("signature one long", not (slh-verify pk msg ctx (cat [sig, bytes-new 1]))),
+          ("signature empty", not (slh-verify pk msg ctx (bytes-new 0))),
+          ("R changed", not (slh-verify pk msg ctx (flip sig 0))),
+          ("FORS changed", not (slh-verify pk msg ctx (flip sig (less1 (fors-end))))),
+          ("hypertree changed", not (slh-verify pk msg ctx (flip sig (less1 (size))))),
+          ("message changed", not (slh-verify pk (flip msg 0) ctx sig)),
+          ("context changed", not (slh-verify pk msg (flip ctx 4) sig)),
+          ("pure is not pre-hash", not (hash-slh-verify pk msg ctx PhSha256 sig)),
+          ("pre-hash round trip", case hash-slh-sign sk msg ctx PhShake256 None of
+             Ok s4 -> hash-slh-verify pk msg ctx PhShake256 s4 && not (hash-slh-verify pk msg ctx PhSha3512 s4) && not (slh-verify pk msg ctx s4)
+             Err _ -> False),
+          ("public key changed", case slh-public-key p (flip (slh-public-key-bytes pk) (less1 (2 * n))) of
+             Ok pk2 -> not (slh-verify pk2 msg ctx sig)
+             Err _ -> False)
+        ]

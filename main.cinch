@@ -1,9 +1,38 @@
-import slh-dsa/params
-import slh-dsa/util
-import slh-dsa/address
-import slh-dsa/hash
-import slh-dsa/trees
-import slh-dsa/dsa
+-- | The test suite: Table 2's sizes for every set, and the refusal checks for the fast sets
+-- (the small sets sign the same code, slower; ACVP covers them). Prints each failing check as
+-- "fail SET NAME" and a count; exits 0 when all pass.
 
-main: Int
-main = 0
+import data/list
+import data/string
+import slh-dsa/dsa
+import tests/refusals
+import tests/sizes
+import text/show (nat-to-string)
+
+say: String -> [IO] Unit
+say s = ioWrite (string-to-bytes (string-concat s "\n"))
+
+fast: List SlhParams
+fast = [SlhSha2128f, SlhShake128f, SlhSha2192f, SlhShake256f]
+
+-- | A set's checks, each named with the set.
+named: SlhParams -> List (String, Bool) -> List (String, Bool)
+named p cs = map (\c -> case c of (name, ok) -> (string-concat (slh-params-name p) (string-concat " " name), ok)) cs
+
+checks: List (String, Bool)
+checks = concat [concat-map (\p -> named p (size-checks p)) slh-all-params,
+  concat-map (\p -> named p (refusal-checks p)) fast]
+
+report: List (String, Bool) -> Nat -> Nat -> [IO] Int
+report cs passed failed = case cs of
+  Nil -> do
+    _ <- say (string-concat "passed " (string-concat (nat-to-string passed) (string-concat " failed " (nat-to-string failed))))
+    if failed == 0 then 0 else 1
+  Cons c rest -> case c of
+    (name, ok) -> if ok then report rest (passed + 1) failed
+      else do
+        _ <- say (string-concat "fail " name)
+        report rest passed (failed + 1)
+
+main: [IO] Int
+main = report checks 0 0
