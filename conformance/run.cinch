@@ -1,0 +1,144 @@
+-- | ACVP's SLH-DSA vectors judged against this library: every line conformance/acvp.py
+-- wrote (keyGen, sigGen, sigVer; internal, pure and pre-hash) recomputed and compared.
+-- Upstream (upstream.json): usnistgov/ACVP-Server v1.1.0.44 at c719d09ba, gen-val/json-files/SLH-DSA-*.
+--
+-- Prints one line per failure ("fail ID what") and a summary per kind; exits 0 when every
+-- line passed, 1 when one failed, 2 when the file could not be read, 64 on bad arguments.
+
+import algebra/bits
+import conformance/slurp
+import data/bytes
+import data/option
+import data/result
+import data/string
+import effect/process
+import slh-dsa/dsa
+import slh-dsa/util
+import text/hex
+import text/show (nat-to-string)
+
+export run-conformance
+
+say: String -> [IO] Unit
+say s = ioWrite (string-to-bytes (string-concat s "\n"))
+
+-- | The bytes of b from x to y (I64 offsets), empty when out of range.
+part: Bytes -> I64 -> I64 -> Bytes
+part b x y = if 0 <= x && x <= y then slice b (nat-from-i64 x) (nat-from-i64 y) else bytes-new 0
+
+-- | The space-separated fields of a line.
+#[diverges]
+fields: Bytes -> I64 -> List Bytes
+fields line at =
+  let n = bytes-len-i64 line in
+  if at > n then Nil
+  else
+    let
+      e0 = bytes-find-byte-from line at n 32
+      e = if e0 < 0 then n else e0
+    in Cons (part line at e) (fields line (wrapping-add-i64 e 1))
+
+-- | A field's bytes: "." is empty, anything else hex.
+unhex: Bytes -> Bytes
+unhex f = if f == string-to-bytes "." then bytes-new 0
+  else case hex-decode-prefix f of (out, err) -> out
+
+text: Bytes -> String
+text b = from-option "" (string-from-bytes b)
+
+-- | A verdict: Ok when the line passed, Err with what differed.
+judge: List Bytes -> Result String Unit
+judge fs = case fs of
+  Cons kind (Cons set (Cons id rest)) -> case slh-params-from-name (text set) of
+    None -> Err (string-concat "unknown set " (text set))
+    Some p ->
+      let k = text kind in
+      if k == "K" then judge-keygen p rest
+      else if k == "S" then judge-siggen p rest
+      else if k == "V" then judge-sigver p rest
+      else Err (string-concat "unknown kind " k)
+  _ -> Err "short line"
+
+judge-keygen: SlhParams -> List Bytes -> Result String Unit
+judge-keygen p fs = case fs of
+  Cons sks (Cons skp (Cons pks (Cons sk (Cons pk Nil)))) ->
+    case slh-keygen-internal p (unhex sks) (unhex skp) (unhex pks) of
+      Err e -> Err (slh-error-message e)
+      Ok key ->
+        if not (slh-private-key-bytes key == unhex sk) then Err "private key differs"
+        else if not (slh-public-key-bytes (slh-public-key-of key) == unhex pk) then Err "public key differs"
+        else Ok ()
+  _ -> Err "keyGen line malformed"
+
+-- | The pre-hash a field names; SHA2-256 stands in for "." (unused by the other interfaces).
+prehash-of: Bytes -> Option SlhPreHash
+prehash-of f = if f == string-to-bytes "." then Some PhSha256 else slh-prehash-from-name (text f)
+
+judge-siggen: SlhParams -> List Bytes -> Result String Unit
+judge-siggen p fs = case fs of
+  Cons iface (Cons hsh (Cons sk (Cons msg (Cons ctx (Cons rnd (Cons sig Nil)))))) ->
+    case slh-private-key p (unhex sk) of
+      Err e -> Err (slh-error-message e)
+      Ok key -> case prehash-of hsh of
+        None -> Err (string-concat "unknown pre-hash " (text hsh))
+        Some ph ->
+          let
+            r = if rnd == string-to-bytes "." then None else Some (unhex rnd)
+            i = text iface
+            got = if i == "internal" then slh-sign-internal key (unhex msg) r
+              else if i == "pure" then slh-sign key (unhex msg) (unhex ctx) r
+              else hash-slh-sign key (unhex msg) (unhex ctx) ph r
+          in case got of
+            Err e -> Err (slh-error-message e)
+            Ok s -> if s == unhex sig then Ok () else Err "signature differs"
+  _ -> Err "sigGen line malformed"
+
+judge-sigver: SlhParams -> List Bytes -> Result String Unit
+judge-sigver p fs = case fs of
+  Cons iface (Cons hsh (Cons pk (Cons msg (Cons ctx (Cons sig (Cons expect Nil)))))) ->
+    case prehash-of hsh of
+      None -> Err (string-concat "unknown pre-hash " (text hsh))
+      Some ph ->
+        let
+          i = text iface
+          ok = case slh-public-key p (unhex pk) of
+            Err e -> False
+            Ok key ->
+              if i == "internal" then slh-verify-internal key (unhex msg) (unhex sig)
+              else if i == "pure" then slh-verify key (unhex msg) (unhex ctx) (unhex sig)
+              else hash-slh-verify key (unhex msg) (unhex ctx) ph (unhex sig)
+          want = text expect == "1"
+        in if ok == want then Ok () else Err (if want then "rejected a valid signature" else "accepted an invalid signature")
+  _ -> Err "sigVer line malformed"
+
+#[diverges]
+run-lines: Bytes -> I64 -> Nat -> Nat -> [IO] Int
+run-lines file at passed failed =
+  let n = bytes-len-i64 file in
+  if at >= n then do
+    _ <- say (string-concat "passed " (string-concat (nat-to-string passed) (string-concat " failed " (nat-to-string failed))))
+    if failed == 0 then 0 else 1
+  else
+    let
+      e0 = bytes-find-byte-from file at n 10
+      e = if e0 < 0 then n else e0
+      line = part file at e
+      fs = fields line 0
+      id = case fs of
+        Cons a (Cons b (Cons c rest)) -> text c
+        _ -> "?"
+    in case judge fs of
+      Ok _ -> run-lines file (wrapping-add-i64 e 1) (passed + 1) failed
+      Err why -> do
+        _ <- say (string-concat "fail " (string-concat id (string-concat " " why)))
+        run-lines file (wrapping-add-i64 e 1) passed (failed + 1)
+
+-- | Judge every line of the file at path.
+run-conformance: String -> [IO] Int
+run-conformance path = do
+  got <- slurp path
+  case got of
+    None -> do
+      _ <- say (string-concat "cannot read " path)
+      2
+    Some file -> run-lines file 0 0 0

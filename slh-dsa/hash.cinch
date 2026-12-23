@@ -1,0 +1,136 @@
+-- | SLH-DSA's hash functions for both families (FIPS 205 sections 11.1 to 11.2.2): the
+-- tweakable hashes F, H and T_l, PRF, PRF_msg and H_msg.
+-- Upstream (upstream.json): FIPS 205 (August 2024), section 11.
+--
+-- A Hasher carries what every call of one key repeats: the set, PK.seed, SK.seed, and for
+-- the SHA-2 sets the SHA-256 and SHA-512 states after the block PK.seed || 0^(64-n) (or
+-- 0^(128-n)), so each call compresses only what follows that block. SK.seed is empty for a
+-- verifier's Hasher, which never calls PRF.
+
+import algebra/bits
+import crypto/hmac
+import data/bytes
+import slh-dsa/address
+import slh-dsa/params
+import slh-dsa/util
+import text/sha256
+import text/sha3
+import text/sha512
+
+export Hasher, hasher, hasher-params, hasher-pk-seed
+export hash-f, hash-h, hash-t, hash-prf, prf-msg, h-msg, mgf1
+
+-- | Set, PK.seed, SK.seed, the SHA-256 state past PK.seed's block, the SHA-512 one.
+data Hasher
+  | Hasher: SlhParams -> Bytes -> Bytes -> Sha256State -> Sha512State -> Hasher
+
+-- | The Hasher for one key: its PK.seed and, when it signs, its SK.seed.
+hasher: SlhParams -> Bytes -> Bytes -> Hasher
+hasher p pk-seed sk-seed =
+  if param-shake p then Hasher p pk-seed sk-seed sha256-state sha512-state
+  else
+    let
+      b64 = bytes-new 64
+      _ = copy-into b64 0 pk-seed
+      b128 = bytes-new 128
+      _ = copy-into b128 0 pk-seed
+    in Hasher p pk-seed sk-seed (sha256-state-update sha256-state b64) (sha512-state-update sha512-state b128)
+
+hasher-params: Hasher -> SlhParams
+hasher-params h = case h of Hasher p s k a b -> p
+
+hasher-pk-seed: Hasher -> Bytes
+hasher-pk-seed h = case h of Hasher p s k a b -> s
+
+-- | SHAKE256 over PK.seed || ADRS || tail, n bytes.
+shake-tweak: SlhParams -> Bytes -> Addr -> Bytes -> Bytes
+shake-tweak p pk-seed adrs tail =
+  let
+    n = param-n p
+    buf = bytes-new (n + 32 + bytes-len tail)
+    _ = copy-into buf 0 pk-seed
+    _ = addr-put-full buf n adrs
+    _ = copy-into buf (n + 32) tail
+  in shake256-sum buf (u64-of n)
+
+-- | ADRSc || tail.
+compressed-with: Addr -> Bytes -> Bytes
+compressed-with adrs tail =
+  let
+    buf = bytes-new (22 + bytes-len tail)
+    _ = addr-put-compressed buf 0 adrs
+    _ = copy-into buf 22 tail
+  in buf
+
+-- | SHA-256 over PK.seed || 0^(64-n) || ADRSc || tail, truncated to n.
+sha256-tweak: Hasher -> Addr -> Bytes -> Bytes
+sha256-tweak h adrs tail = case h of
+  Hasher p s k st256 st512 -> slice (sha256-state-sum (sha256-state-update st256 (compressed-with adrs tail))) 0 (param-n p)
+
+-- | SHA-512 over PK.seed || 0^(128-n) || ADRSc || tail, truncated to n.
+sha512-tweak: Hasher -> Addr -> Bytes -> Bytes
+sha512-tweak h adrs tail = case h of
+  Hasher p s k st256 st512 -> slice (sha512-state-sum (sha512-state-update st512 (compressed-with adrs tail))) 0 (param-n p)
+
+-- | F: one n-byte block, as a WOTS+ chain step and a FORS leaf take it. SHA-256 at every category.
+hash-f: Hasher -> Addr -> Bytes -> Bytes
+hash-f h adrs m = case h of
+  Hasher p s k a b -> if param-shake p then shake-tweak p s adrs m else sha256-tweak h adrs m
+
+-- | H: two n-byte blocks, a tree node from its children. SHA-512 above category 1.
+hash-h: Hasher -> Addr -> Bytes -> Bytes
+hash-h h adrs m = hash-t h adrs m
+
+-- | T_l: any number of n-byte blocks, compressing a WOTS+ public key or the FORS roots.
+hash-t: Hasher -> Addr -> Bytes -> Bytes
+hash-t h adrs m = case h of
+  Hasher p s k a b ->
+    if param-shake p then shake-tweak p s adrs m
+    else if param-n p == 16 then sha256-tweak h adrs m
+    else sha512-tweak h adrs m
+
+-- | PRF: an n-byte secret from SK.seed at an address. SHA-256 at every category.
+hash-prf: Hasher -> Addr -> Bytes
+hash-prf h adrs = case h of
+  Hasher p s k a b -> if param-shake p then shake-tweak p s adrs k else sha256-tweak h adrs k
+
+-- | PRF_msg: R, the randomizer, from SK.prf, opt_rand and the message.
+prf-msg: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes
+prf-msg p sk-prf opt-rand msg =
+  let n = param-n p in
+  if param-shake p then shake256-sum (cat [sk-prf, opt-rand, msg]) (u64-of n)
+  else
+    let alg = if n == 16 then HmacSha256 else HmacSha512 in
+    slice (hmac-tag (hmac-key alg sk-prf) (cat [opt-rand, msg])) 0 n
+
+-- | H_msg: the m-byte digest that picks the FORS leaves and the hypertree leaf.
+h-msg: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes
+h-msg p r pk-seed pk-root msg =
+  let m = param-m p in
+  if param-shake p then shake256-sum (cat [r, pk-seed, pk-root, msg]) (u64-of m)
+  else if param-n p == 16 then
+    mgf1 False (cat [r, pk-seed, sha256-sum (cat [r, pk-seed, pk-root, msg])]) m
+  else
+    mgf1 True (cat [r, pk-seed, sha512-sum (cat [r, pk-seed, pk-root, msg])]) m
+
+-- | MGF1 (RFC 8017 B.2.1) over SHA-256, or SHA-512 when wide, len bytes.
+mgf1: Bool -> Bytes -> Nat -> Bytes
+mgf1 wide seed len =
+  let
+    count = if wide then (len + 63) / 64 else (len + 31) / 32
+    out = bytes-new (count * (if wide then 64 else 32))
+    _ = mgf1-fill wide seed out 0 count
+  in slice out 0 len
+
+#[decreases(left)]
+mgf1-fill: Bool -> Bytes -> Bytes -> Nat -> Nat -> Unit
+mgf1-fill wide seed out c left =
+  if left == 0 then ()
+  else
+    let
+      ctr = bytes-new 4
+      _ = put-be32 ctr 0 (u64-of c)
+      input = cat [seed, ctr]
+      d = if wide then sha512-sum input else sha256-sum input
+      _ = copy-into out (c * bytes-len d) d
+    in mgf1-fill wide seed out (c + 1) (left - 1)

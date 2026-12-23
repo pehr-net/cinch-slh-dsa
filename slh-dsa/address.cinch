@@ -1,0 +1,104 @@
+-- | ADRS, the address that tweaks every hash call (FIPS 205 section 4.2), as six words, and
+-- its two encodings: the full 32 bytes the SHAKE sets hash, and the 22-byte compressed form
+-- ADRSc the SHA-2 sets hash (section 11.2).
+-- Upstream (upstream.json): FIPS 205 (August 2024), sections 4.2, 4.3 and 11.2.
+--
+-- An address is a value: each setter returns a new one, so a caller's address never changes
+-- under it. Word 1 is the key pair address; word 2 the chain address or tree height; word 3
+-- the hash address or tree index, as the type says.
+
+import algebra/bits
+import slh-dsa/util
+
+export Addr, addr-zero, addr-for-tree, addr-layer, addr-tree, addr-type, addr-kp
+export with-type, set-kp, set-chain, set-hash, set-height, set-index, addr-index
+export addr-wots-hash, addr-wots-pk, addr-tree-node, addr-fors-tree, addr-fors-roots, addr-wots-prf, addr-fors-prf
+export addr-put-full, addr-put-compressed
+
+-- | Layer, tree, type, key pair, word 2, word 3.
+data Addr
+  | Addr: U64 -> U64 -> U64 -> U64 -> U64 -> U64 -> Addr
+
+-- | The address types of FIPS 205 Table 1.
+addr-wots-hash: U64
+addr-wots-hash = 0
+addr-wots-pk: U64
+addr-wots-pk = 1
+addr-tree-node: U64
+addr-tree-node = 2
+addr-fors-tree: U64
+addr-fors-tree = 3
+addr-fors-roots: U64
+addr-fors-roots = 4
+addr-wots-prf: U64
+addr-wots-prf = 5
+addr-fors-prf: U64
+addr-fors-prf = 6
+
+-- | Every word zero.
+addr-zero: Addr
+addr-zero = Addr 0 0 0 0 0 0
+
+-- | Layer and tree set, the rest zero.
+addr-for-tree: U64 -> U64 -> Addr
+addr-for-tree layer tree = Addr layer tree 0 0 0 0
+
+addr-layer: Addr -> U64
+addr-layer a = case a of Addr l t y k w2 w3 -> l
+
+addr-tree: Addr -> U64
+addr-tree a = case a of Addr l t y k w2 w3 -> t
+
+addr-type: Addr -> U64
+addr-type a = case a of Addr l t y k w2 w3 -> y
+
+addr-kp: Addr -> U64
+addr-kp a = case a of Addr l t y k w2 w3 -> k
+
+addr-index: Addr -> U64
+addr-index a = case a of Addr l t y k w2 w3 -> w3
+
+-- | setTypeAndClear: the type set and words 1 to 3 cleared.
+with-type: Addr -> U64 -> Addr
+with-type a y = case a of Addr l t y0 k w2 w3 -> Addr l t y 0 0 0
+
+set-kp: Addr -> U64 -> Addr
+set-kp a v = case a of Addr l t y k w2 w3 -> Addr l t y v w2 w3
+
+set-chain: Addr -> U64 -> Addr
+set-chain a v = case a of Addr l t y k w2 w3 -> Addr l t y k v w3
+
+set-hash: Addr -> U64 -> Addr
+set-hash a v = case a of Addr l t y k w2 w3 -> Addr l t y k w2 v
+
+set-height: Addr -> U64 -> Addr
+set-height a v = case a of Addr l t y k w2 w3 -> Addr l t y k v w3
+
+set-index: Addr -> U64 -> Addr
+set-index a v = case a of Addr l t y k w2 w3 -> Addr l t y k w2 v
+
+-- | The 32-byte ADRS at offset i: layer (4), zero (4), tree (8), type (4), three words (4 each).
+-- The tree address is 12 bytes in FIPS 205; its top 4 are zero for every parameter set.
+addr-put-full: Bytes -> Nat -> Addr -> Unit
+addr-put-full b i a = case a of
+  Addr l t y k w2 w3 ->
+    let
+      _ = put-be32 b i l
+      _ = put-be32 b (i + 4) 0
+      _ = put-be64 b (i + 8) t
+      _ = put-be32 b (i + 16) y
+      _ = put-be32 b (i + 20) k
+      _ = put-be32 b (i + 24) w2
+    in put-be32 b (i + 28) w3
+
+-- | The 22-byte ADRSc at offset i: layer (1), tree (8), type (1), three words (4 each).
+addr-put-compressed: Bytes -> Nat -> Addr -> Unit
+addr-put-compressed b i a = case a of
+  Addr l t y k w2 w3 ->
+    let
+      _ = put-u8 b i (wrapping-u64-to-u8 l)
+      _ = put-be64 b (i + 1) t
+      _ = put-u8 b (i + 9) (wrapping-u64-to-u8 y)
+      _ = put-be32 b (i + 10) k
+      _ = put-be32 b (i + 14) w2
+    in put-be32 b (i + 18) w3

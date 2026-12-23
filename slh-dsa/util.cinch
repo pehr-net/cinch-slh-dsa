@@ -1,0 +1,71 @@
+-- | Byte-buffer helpers the SLH-DSA modules share: slicing, joining, single bytes,
+-- big-endian words, and the conversions between Nat and U64 the hypertree indices need.
+-- Every write is bounds-checked and does nothing out of range, so a caller that sized its
+-- buffer from the parameter set never meets the check's other branch.
+
+import algebra/bits
+import data/bytes
+import data/bytes/build
+import text/binary
+
+export u32-of, slice, cat, put-u8, get-u8, put-be32, put-be64, u64-of, nat-of, copy-into, be-int
+
+-- | Bytes x to y of b, a fresh buffer; empty when the range is reversed or out of b.
+slice: Bytes -> Nat -> Nat -> Bytes
+slice b x y =
+  let
+    n = if x <= y then y - x else 0
+    out = bytes-new n
+  in if x + n <= bytes-len b then let _ = bytes-copy-range out b 0 x n in out else out
+
+-- | The pieces joined, in order, into one fresh buffer.
+cat: List Bytes -> Bytes
+cat pieces = bytes-concat pieces
+
+-- | Write byte v at i, if i is in b.
+put-u8: Bytes -> Nat -> U8 -> Unit
+put-u8 b i v = if i < bytes-len b then bytes-set-u8 b i v else ()
+
+-- | The byte at i, or 0 past the end.
+get-u8: Bytes -> Nat -> U8
+get-u8 b i = if i < bytes-len b then bytes-get-u8 b i else 0
+
+-- | Write the low 32 bits of v, big-endian, at i.
+put-be32: Bytes -> Nat -> U64 -> Unit
+put-be32 b i v = ignore (binary-put-u32 BigEndian b i (wrapping-u64-to-u32 v))
+
+-- | Write v, big-endian, at i.
+put-be64: Bytes -> Nat -> U64 -> Unit
+put-be64 b i v = ignore (binary-put-u64 BigEndian b i v)
+
+-- | Copy all of src into dst at offset at, if it fits.
+copy-into: Bytes -> Nat -> Bytes -> Unit
+copy-into dst at src =
+  if at + bytes-len src <= bytes-len dst then bytes-copy-range dst src at 0 (bytes-len src) else ()
+
+-- | A Nat as U64, saturating at 2^63 (every index here is far below).
+u64-of: Nat -> U64
+u64-of n = if n <= 9223372036854775807 then wrapping-i64-to-u64 (nat-to-i64 n) else 9223372036854775808
+
+-- | A Nat as a shift count; every count here is below 64.
+u32-of: Nat -> U32
+u32-of n = if n <= 63 then wrapping-u64-to-u32 (u64-of n) else 63
+
+-- | A U64 as Nat.
+nat-of: U64 -> Nat
+nat-of x =
+  let i = wrapping-u64-to-i64 x in
+  if 0 <= i then nat-from-i64 i
+  else
+    let hi = wrapping-u64-to-i64 (x >> 1) in
+    if 0 <= hi then nat-from-i64 hi * 2 + (if (x & 1) == 0 then 0 else 1) else 0
+
+-- | count bytes of b from at, read as a big-endian integer; at most 8 bytes count.
+be-int: Bytes -> Nat -> Nat -> U64
+be-int b at count = be-int-loop b at count 0
+
+#[decreases(count)]
+be-int-loop: Bytes -> Nat -> Nat -> U64 -> U64
+be-int-loop b at count acc =
+  if count == 0 then acc
+  else be-int-loop b (at + 1) (count - 1) ((acc << 8) | u8-to-u64 (get-u8 b at))

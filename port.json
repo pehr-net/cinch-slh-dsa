@@ -1,0 +1,45 @@
+{
+ "port": "cinch-slh-dsa",
+ "ship": [
+  "port.json",
+  "upstream.json",
+  "main.cinch",
+  "conformance.cinch",
+  "steps",
+  "slh-dsa",
+  "tests",
+  "conformance"
+ ],
+ "steps": {
+  "cinch": {
+   "help": "any cinch command in the tree, on the seed compiler, given after --",
+   "sandbox": "build",
+   "script": "steps/cinch.sh"
+  },
+  "test": {
+   "help": "the test suite on the seed compiler (cinch run main.cinch); arguments added, such as --opt-level 2",
+   "sandbox": "build",
+   "script": "steps/test.sh"
+  },
+  "stage3": {
+   "help": "the test suite built by Stage 3 and run; argument: the optimisation level (2)",
+   "sandbox": "build",
+   "script": "steps/stage3.sh"
+  },
+  "check": {
+   "help": "type-check files (default main.cinch) on the seed compiler, the pinned one where the patched seed is absent; reads only",
+   "sandbox": "build",
+   "script": "steps/check.sh"
+  },
+  "fetch": {
+   "help": "download ACVP's SLH-DSA vectors at the pinned commit into PORT_SRC, running none of them; writes PORT_SRC/acvp",
+   "sandbox": "fetch",
+   "script": "steps/fetch.sh"
+  },
+  "conformance": {
+   "help": "ACVP's SLH-DSA vectors judged on a Stage 3 build; argument: a regular expression selecting lines (default all); reads PORT_SRC/acvp",
+   "sandbox": "build",
+   "script": "steps/conformance.sh"
+  }
+ }
+}

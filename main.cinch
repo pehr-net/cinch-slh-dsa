@@ -1,0 +1,9 @@
+import slh-dsa/params
+import slh-dsa/util
+import slh-dsa/address
+import slh-dsa/hash
+import slh-dsa/trees
+import slh-dsa/dsa
+
+main: Int
+main = 0

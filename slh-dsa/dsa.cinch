@@ -1,0 +1,292 @@
+-- | SLH-DSA (FIPS 205), the stateless hash-based signature standard: key generation, signing
+-- and verification for all twelve parameter sets, through the internal interface (sections
+-- 9.1 to 9.3), the pure interface with a context string (section 10.2) and the pre-hash
+-- interface, HashSLH-DSA (section 10.2.2).
+-- Upstream (upstream.json): FIPS 205 (August 2024), Algorithms 18 to 25.
+--
+-- Signing is hedged when the caller passes n bytes of fresh randomness (addrnd) and
+-- deterministic when it passes none, in which case opt_rand is PK.seed. Keys are their FIPS
+-- 205 encodings: a private key SK.seed || SK.prf || PK.seed || PK.root, a public key
+-- PK.seed || PK.root. Verification returns False for any malformed input rather than an
+-- error, so a caller cannot tell a wrong length from a wrong signature by the result.
+
+import algebra/bits
+import data/bytes
+import data/result
+import slh-dsa/address
+import slh-dsa/hash
+import slh-dsa/params
+import slh-dsa/trees
+import slh-dsa/util
+import text/sha256
+import text/sha3
+import text/sha512
+
+export module slh-dsa/params
+export SlhError, SlhInvalidSeedSize, SlhInvalidPrivateKey, SlhInvalidPublicKey, SlhInvalidRandomnessSize, SlhContextTooLong, slh-error-message
+export SlhPrivateKey, SlhPublicKey, slh-private-key, slh-public-key, slh-private-key-bytes, slh-public-key-bytes
+export slh-private-key-params, slh-public-key-params, slh-public-key-of
+export slh-keygen-internal, slh-keygen
+export slh-sign-internal, slh-verify-internal
+export slh-sign, slh-sign-deterministic, slh-verify
+export SlhPreHash, PhSha224, PhSha256, PhSha384, PhSha512, PhSha512t224, PhSha512t256
+export PhSha3224, PhSha3256, PhSha3384, PhSha3512, PhShake128, PhShake256
+export slh-prehash-from-name, slh-prehash-name
+export hash-slh-sign, hash-slh-sign-deterministic, hash-slh-verify
+
+-- | A refused input.
+data SlhError
+  -- | Key generation takes three n-byte seeds; carries the length given.
+  | SlhInvalidSeedSize: Nat -> SlhError
+  -- | A private key of the wrong length for its set.
+  | SlhInvalidPrivateKey: SlhError
+  -- | A public key of the wrong length for its set.
+  | SlhInvalidPublicKey: SlhError
+  -- | Hedged signing takes n bytes of randomness; carries the length given.
+  | SlhInvalidRandomnessSize: Nat -> SlhError
+  -- | A context string is at most 255 bytes; carries the length given.
+  | SlhContextTooLong: Nat -> SlhError
+
+slh-error-message: SlhError -> String
+slh-error-message e = case e of
+  SlhInvalidSeedSize n -> string-concat "slh-dsa: invalid seed length " (nat-to-string n)
+  SlhInvalidPrivateKey -> "slh-dsa: invalid private key"
+  SlhInvalidPublicKey -> "slh-dsa: invalid public key"
+  SlhInvalidRandomnessSize n -> string-concat "slh-dsa: invalid randomness length " (nat-to-string n)
+  SlhContextTooLong n -> string-concat "slh-dsa: context string too long: " (nat-to-string n)
+
+-- | A private key: its set and its 4n-byte encoding.
+data SlhPrivateKey
+  | SlhPrivateKey: SlhParams -> Bytes -> SlhPrivateKey
+
+-- | A public key: its set and its 2n-byte encoding.
+data SlhPublicKey
+  | SlhPublicKey: SlhParams -> Bytes -> SlhPublicKey
+
+-- | A private key from its encoding, refused unless it is 4n bytes. FIPS 205 defines no
+-- further check; a key whose PK.root does not match its seeds signs what no one verifies.
+slh-private-key: SlhParams -> Bytes -> Result SlhError SlhPrivateKey
+slh-private-key p b =
+  if bytes-len b == slh-private-key-size p then Ok (SlhPrivateKey p (slice b 0 (bytes-len b)))
+  else Err SlhInvalidPrivateKey
+
+-- | A public key from its encoding, refused unless it is 2n bytes.
+slh-public-key: SlhParams -> Bytes -> Result SlhError SlhPublicKey
+slh-public-key p b =
+  if bytes-len b == slh-public-key-size p then Ok (SlhPublicKey p (slice b 0 (bytes-len b)))
+  else Err SlhInvalidPublicKey
+
+-- | A fresh copy of the private key's encoding.
+slh-private-key-bytes: SlhPrivateKey -> Bytes
+slh-private-key-bytes sk = case sk of SlhPrivateKey p b -> slice b 0 (bytes-len b)
+
+-- | A fresh copy of the public key's encoding.
+slh-public-key-bytes: SlhPublicKey -> Bytes
+slh-public-key-bytes pk = case pk of SlhPublicKey p b -> slice b 0 (bytes-len b)
+
+slh-private-key-params: SlhPrivateKey -> SlhParams
+slh-private-key-params sk = case sk of SlhPrivateKey p b -> p
+
+slh-public-key-params: SlhPublicKey -> SlhParams
+slh-public-key-params pk = case pk of SlhPublicKey p b -> p
+
+-- | The public key inside a private key: its last 2n bytes.
+slh-public-key-of: SlhPrivateKey -> SlhPublicKey
+slh-public-key-of sk = case sk of
+  SlhPrivateKey p b -> let n = param-n p in SlhPublicKey p (slice b (2 * n) (4 * n))
+
+-- | slh_keygen_internal (Algorithm 18): the key pair three n-byte seeds determine.
+slh-keygen-internal: SlhParams -> Bytes -> Bytes -> Bytes -> Result SlhError SlhPrivateKey
+slh-keygen-internal p sk-seed sk-prf pk-seed =
+  let n = param-n p in
+  if not (bytes-len sk-seed == n) then Err (SlhInvalidSeedSize (bytes-len sk-seed))
+  else if not (bytes-len sk-prf == n) then Err (SlhInvalidSeedSize (bytes-len sk-prf))
+  else if not (bytes-len pk-seed == n) then Err (SlhInvalidSeedSize (bytes-len pk-seed))
+  else
+    let
+      h = hasher p pk-seed sk-seed
+      root = xmss-node h 0 (param-hp p) (addr-for-tree (wrapping-sub-u64 (u64-of (param-d p)) 1) 0)
+    in Ok (SlhPrivateKey p (cat [sk-seed, sk-prf, pk-seed, root]))
+
+-- | slh_keygen (Algorithm 21) with the caller's 3n random bytes, SK.seed || SK.prf || PK.seed.
+slh-keygen: SlhParams -> Bytes -> Result SlhError SlhPrivateKey
+slh-keygen p seeds =
+  let n = param-n p in
+  if not (bytes-len seeds == 3 * n) then Err (SlhInvalidSeedSize (bytes-len seeds))
+  else slh-keygen-internal p (slice seeds 0 n) (slice seeds n (2 * n)) (slice seeds (2 * n) (3 * n))
+
+-- | The digest's three parts (Algorithm 19, lines 7 to 12): md, the tree index, the leaf index.
+split-digest: SlhParams -> Bytes -> (Bytes, (U64, U64))
+split-digest p digest =
+  let
+    mdb = param-md-bytes p
+    tb = param-tree-bytes p
+    lb = param-leaf-bytes p
+    md = slice digest 0 mdb
+    tree = be-int digest mdb tb & tree-mask (param-tree-bits p)
+    leaf = be-int digest (mdb + tb) lb & tree-mask (param-hp p)
+  in (md, (tree, leaf))
+
+tree-mask: Nat -> U64
+tree-mask b = if b >= 64 then 18446744073709551615 else wrapping-sub-u64 (1 << u32-of b) 1
+
+-- | slh_sign_internal (Algorithm 19): the signature of msg, hedged by addrnd when given.
+slh-sign-internal: SlhPrivateKey -> Bytes -> Option Bytes -> Result SlhError Bytes
+slh-sign-internal sk msg addrnd = case sk of
+  SlhPrivateKey p b ->
+    let
+      n = param-n p
+      sk-seed = slice b 0 n
+      sk-prf = slice b n (2 * n)
+      pk-seed = slice b (2 * n) (3 * n)
+      pk-root = slice b (3 * n) (4 * n)
+      opt = case addrnd of
+        None -> Ok pk-seed
+        Some r -> if bytes-len r == n then Ok r else Err (SlhInvalidRandomnessSize (bytes-len r))
+    in case opt of
+      Err e -> Err e
+      Ok opt-rand ->
+        let
+          h = hasher p pk-seed sk-seed
+          r = prf-msg p sk-prf opt-rand msg
+          parts = split-digest p (h-msg p r pk-seed pk-root msg)
+        in case parts of
+          (md, (tree, leaf)) ->
+            let
+              fors-adrs = set-kp (with-type (addr-for-tree 0 tree) addr-fors-tree) leaf
+              sig-fors = fors-sign h md fors-adrs
+              pk-fors = fors-pk-from-sig h sig-fors md fors-adrs
+              sig-ht = ht-sign h pk-fors tree leaf
+            in Ok (cat [r, sig-fors, sig-ht])
+
+-- | slh_verify_internal (Algorithm 20): True when sig is a signature of msg under pk.
+slh-verify-internal: SlhPublicKey -> Bytes -> Bytes -> Bool
+slh-verify-internal pk msg sig = case pk of
+  SlhPublicKey p b ->
+    if not (bytes-len sig == slh-signature-size p) || not (bytes-len b == slh-public-key-size p) then False
+    else
+      let
+        n = param-n p
+        pk-seed = slice b 0 n
+        pk-root = slice b n (2 * n)
+        fors-len = param-k p * (1 + param-a p) * n
+        r = slice sig 0 n
+        sig-fors = slice sig n (n + fors-len)
+        sig-ht = slice sig (n + fors-len) (bytes-len sig)
+        h = hasher p pk-seed (bytes-new 0)
+        parts = split-digest p (h-msg p r pk-seed pk-root msg)
+      in case parts of
+        (md, (tree, leaf)) ->
+          let
+            fors-adrs = set-kp (with-type (addr-for-tree 0 tree) addr-fors-tree) leaf
+            pk-fors = fors-pk-from-sig h sig-fors md fors-adrs
+          in ht-verify h pk-fors sig-ht tree leaf pk-root
+
+-- | The pure interface's M' = 0 || len(ctx) || ctx || M (Algorithm 22, line 8).
+pure-message: Bytes -> Bytes -> Result SlhError Bytes
+pure-message msg ctx =
+  let c = bytes-len ctx in
+  if c > 255 then Err (SlhContextTooLong c)
+  else
+    let head = bytes-new 2
+        _ = put-u8 head 1 (wrapping-u64-to-u8 (u64-of c))
+    in Ok (cat [head, ctx, msg])
+
+-- | slh_sign (Algorithm 22): the pure interface, hedged by addrnd when given.
+slh-sign: SlhPrivateKey -> Bytes -> Bytes -> Option Bytes -> Result SlhError Bytes
+slh-sign sk msg ctx addrnd = case pure-message msg ctx of
+  Err e -> Err e
+  Ok m -> slh-sign-internal sk m addrnd
+
+-- | slh_sign deterministic: opt_rand is PK.seed.
+slh-sign-deterministic: SlhPrivateKey -> Bytes -> Bytes -> Result SlhError Bytes
+slh-sign-deterministic sk msg ctx = slh-sign sk msg ctx None
+
+-- | slh_verify (Algorithm 24).
+slh-verify: SlhPublicKey -> Bytes -> Bytes -> Bytes -> Bool
+slh-verify pk msg ctx sig = case pure-message msg ctx of
+  Err e -> False
+  Ok m -> slh-verify-internal pk m sig
+
+-- | The hash a pre-hash signature applies to the message first (FIPS 205 section 10.2.2).
+data SlhPreHash
+  | PhSha224: SlhPreHash
+  | PhSha256: SlhPreHash
+  | PhSha384: SlhPreHash
+  | PhSha512: SlhPreHash
+  | PhSha512t224: SlhPreHash
+  | PhSha512t256: SlhPreHash
+  | PhSha3224: SlhPreHash
+  | PhSha3256: SlhPreHash
+  | PhSha3384: SlhPreHash
+  | PhSha3512: SlhPreHash
+  | PhShake128: SlhPreHash
+  | PhShake256: SlhPreHash
+
+-- | The name ACVP gives the hash, such as "SHA2-256" or "SHAKE-128".
+slh-prehash-name: SlhPreHash -> String
+slh-prehash-name ph = case ph of
+  PhSha224 -> "SHA2-224"; PhSha256 -> "SHA2-256"; PhSha384 -> "SHA2-384"; PhSha512 -> "SHA2-512"
+  PhSha512t224 -> "SHA2-512/224"; PhSha512t256 -> "SHA2-512/256"
+  PhSha3224 -> "SHA3-224"; PhSha3256 -> "SHA3-256"; PhSha3384 -> "SHA3-384"; PhSha3512 -> "SHA3-512"
+  PhShake128 -> "SHAKE-128"; PhShake256 -> "SHAKE-256"
+
+all-prehash: List SlhPreHash
+all-prehash = [PhSha224, PhSha256, PhSha384, PhSha512, PhSha512t224, PhSha512t256,
+  PhSha3224, PhSha3256, PhSha3384, PhSha3512, PhShake128, PhShake256]
+
+slh-prehash-from-name: String -> Option SlhPreHash
+slh-prehash-from-name s = find-ph s all-prehash
+
+find-ph: String -> List SlhPreHash -> Option SlhPreHash
+find-ph s xs = case xs of
+  Nil -> None
+  Cons x rest -> if slh-prehash-name x == s then Some x else find-ph s rest
+
+-- | The last byte of the hash's DER object identifier, 2.16.840.1.101.3.4.2.x.
+oid-last: SlhPreHash -> U8
+oid-last ph = case ph of
+  PhSha256 -> 1; PhSha384 -> 2; PhSha512 -> 3; PhSha224 -> 4; PhSha512t224 -> 5; PhSha512t256 -> 6
+  PhSha3224 -> 7; PhSha3256 -> 8; PhSha3384 -> 9; PhSha3512 -> 10; PhShake128 -> 11; PhShake256 -> 12
+
+-- | The 11-byte DER encoding of the hash's OID.
+oid: SlhPreHash -> Bytes
+oid ph =
+  let
+    b = bytes-from-list [6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 0]
+    _ = put-u8 b 10 (oid-last ph)
+  in b
+
+-- | PH(M): SHAKE128 gives 256 bits, SHAKE256 512.
+prehash: SlhPreHash -> Bytes -> Bytes
+prehash ph m = case ph of
+  PhSha224 -> sha224-sum m; PhSha256 -> sha256-sum m; PhSha384 -> sha384-sum m; PhSha512 -> sha512-sum m
+  PhSha512t224 -> sha512t224-sum m; PhSha512t256 -> sha512t256-sum m
+  PhSha3224 -> sha3-sum224 m; PhSha3256 -> sha3-sum256 m; PhSha3384 -> sha3-sum384 m; PhSha3512 -> sha3-sum512 m
+  PhShake128 -> shake128-sum m 32; PhShake256 -> shake256-sum m 64
+
+-- | The pre-hash interface's M' = 1 || len(ctx) || ctx || OID || PH(M) (Algorithm 23).
+prehash-message: SlhPreHash -> Bytes -> Bytes -> Result SlhError Bytes
+prehash-message ph msg ctx =
+  let c = bytes-len ctx in
+  if c > 255 then Err (SlhContextTooLong c)
+  else
+    let head = bytes-new 2
+        _ = put-u8 head 0 1
+        _ = put-u8 head 1 (wrapping-u64-to-u8 (u64-of c))
+    in Ok (cat [head, ctx, oid ph, prehash ph msg])
+
+-- | hash_slh_sign (Algorithm 23), hedged by addrnd when given.
+hash-slh-sign: SlhPrivateKey -> Bytes -> Bytes -> SlhPreHash -> Option Bytes -> Result SlhError Bytes
+hash-slh-sign sk msg ctx ph addrnd = case prehash-message ph msg ctx of
+  Err e -> Err e
+  Ok m -> slh-sign-internal sk m addrnd
+
+hash-slh-sign-deterministic: SlhPrivateKey -> Bytes -> Bytes -> SlhPreHash -> Result SlhError Bytes
+hash-slh-sign-deterministic sk msg ctx ph = hash-slh-sign sk msg ctx ph None
+
+-- | hash_slh_verify (Algorithm 25).
+hash-slh-verify: SlhPublicKey -> Bytes -> Bytes -> SlhPreHash -> Bytes -> Bool
+hash-slh-verify pk msg ctx ph sig = case prehash-message ph msg ctx of
+  Err e -> False
+  Ok m -> slh-verify-internal pk m sig

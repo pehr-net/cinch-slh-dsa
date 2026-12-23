@@ -1,0 +1,12 @@
+-- | The conformance program's entry: `conformance LINES`, LINES as conformance/acvp.py writes them.
+
+import conformance/run
+import data/result
+import effect/process
+
+main: [IO] Int
+main = do
+  words <- process-args
+  case words of
+    Ok (Cons path Nil) -> run-conformance path
+    _ -> 64

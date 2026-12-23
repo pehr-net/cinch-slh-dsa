@@ -1,0 +1,148 @@
+-- | SLH-DSA's twelve parameter sets (FIPS 205 Table 2) and the sizes they give.
+-- Upstream (upstream.json): FIPS 205 (August 2024), section 11, Table 2.
+--
+-- Every set uses w = 16 (lg_w = 4), so a WOTS+ signature is len = 2n + 3 chains.
+
+export SlhParams, SlhSha2128s, SlhSha2128f, SlhSha2192s, SlhSha2192f, SlhSha2256s, SlhSha2256f
+export SlhShake128s, SlhShake128f, SlhShake192s, SlhShake192f, SlhShake256s, SlhShake256f
+export slh-all-params, slh-params-name, slh-params-from-name
+export param-n, param-h, param-d, param-hp, param-a, param-k, param-m, param-shake
+export param-len, param-md-bytes, param-tree-bytes, param-leaf-bytes, param-tree-bits
+export slh-public-key-size, slh-private-key-size, slh-signature-size
+
+-- | A parameter set: the hash family, the security category and the small (s) or fast (f) trade.
+data SlhParams
+  | SlhSha2128s: SlhParams
+  | SlhSha2128f: SlhParams
+  | SlhSha2192s: SlhParams
+  | SlhSha2192f: SlhParams
+  | SlhSha2256s: SlhParams
+  | SlhSha2256f: SlhParams
+  | SlhShake128s: SlhParams
+  | SlhShake128f: SlhParams
+  | SlhShake192s: SlhParams
+  | SlhShake192f: SlhParams
+  | SlhShake256s: SlhParams
+  | SlhShake256f: SlhParams
+
+-- | All twelve sets, in FIPS 205 Table 2's order, SHA-2 first.
+slh-all-params: List SlhParams
+slh-all-params = [SlhSha2128s, SlhSha2128f, SlhSha2192s, SlhSha2192f, SlhSha2256s, SlhSha2256f,
+  SlhShake128s, SlhShake128f, SlhShake192s, SlhShake192f, SlhShake256s, SlhShake256f]
+
+-- | The set's name as FIPS 205 and ACVP spell it, such as "SLH-DSA-SHA2-128s".
+slh-params-name: SlhParams -> String
+slh-params-name p = case p of
+  SlhSha2128s -> "SLH-DSA-SHA2-128s"
+  SlhSha2128f -> "SLH-DSA-SHA2-128f"
+  SlhSha2192s -> "SLH-DSA-SHA2-192s"
+  SlhSha2192f -> "SLH-DSA-SHA2-192f"
+  SlhSha2256s -> "SLH-DSA-SHA2-256s"
+  SlhSha2256f -> "SLH-DSA-SHA2-256f"
+  SlhShake128s -> "SLH-DSA-SHAKE-128s"
+  SlhShake128f -> "SLH-DSA-SHAKE-128f"
+  SlhShake192s -> "SLH-DSA-SHAKE-192s"
+  SlhShake192f -> "SLH-DSA-SHAKE-192f"
+  SlhShake256s -> "SLH-DSA-SHAKE-256s"
+  SlhShake256f -> "SLH-DSA-SHAKE-256f"
+
+-- | The set a name spells, or None for a name of no FIPS 205 set.
+slh-params-from-name: String -> Option SlhParams
+slh-params-from-name s = find-name s slh-all-params
+
+find-name: String -> List SlhParams -> Option SlhParams
+find-name s ps = case ps of
+  Nil -> None
+  Cons p rest -> if slh-params-name p == s then Some p else find-name s rest
+
+-- | True for the SHAKE sets, False for the SHA-2 sets.
+param-shake: SlhParams -> Bool
+param-shake p = case p of
+  SlhShake128s -> True; SlhShake128f -> True; SlhShake192s -> True
+  SlhShake192f -> True; SlhShake256s -> True; SlhShake256f -> True
+  _ -> False
+
+-- | n: the security parameter, the length in bytes of every hash output and seed.
+param-n: SlhParams -> Nat
+param-n p = case p of
+  SlhSha2128s -> 16; SlhSha2128f -> 16; SlhShake128s -> 16; SlhShake128f -> 16
+  SlhSha2192s -> 24; SlhSha2192f -> 24; SlhShake192s -> 24; SlhShake192f -> 24
+  _ -> 32
+
+-- | h: the hypertree's total height.
+param-h: SlhParams -> Nat
+param-h p = case p of
+  SlhSha2128s -> 63; SlhShake128s -> 63; SlhSha2128f -> 66; SlhShake128f -> 66
+  SlhSha2192s -> 63; SlhShake192s -> 63; SlhSha2192f -> 66; SlhShake192f -> 66
+  SlhSha2256s -> 64; SlhShake256s -> 64; SlhSha2256f -> 68; SlhShake256f -> 68
+
+-- | d: the hypertree's number of layers.
+param-d: SlhParams -> Nat
+param-d p = case p of
+  SlhSha2128s -> 7; SlhShake128s -> 7; SlhSha2128f -> 22; SlhShake128f -> 22
+  SlhSha2192s -> 7; SlhShake192s -> 7; SlhSha2192f -> 22; SlhShake192f -> 22
+  SlhSha2256s -> 8; SlhShake256s -> 8; SlhSha2256f -> 17; SlhShake256f -> 17
+
+-- | h' = h / d: the height of one XMSS tree.
+param-hp: SlhParams -> Nat
+param-hp p = case p of
+  SlhSha2128s -> 9; SlhShake128s -> 9; SlhSha2128f -> 3; SlhShake128f -> 3
+  SlhSha2192s -> 9; SlhShake192s -> 9; SlhSha2192f -> 3; SlhShake192f -> 3
+  SlhSha2256s -> 8; SlhShake256s -> 8; SlhSha2256f -> 4; SlhShake256f -> 4
+
+-- | a: the height of one FORS tree.
+param-a: SlhParams -> Nat
+param-a p = case p of
+  SlhSha2128s -> 12; SlhShake128s -> 12; SlhSha2128f -> 6; SlhShake128f -> 6
+  SlhSha2192s -> 14; SlhShake192s -> 14; SlhSha2192f -> 8; SlhShake192f -> 8
+  SlhSha2256s -> 14; SlhShake256s -> 14; SlhSha2256f -> 9; SlhShake256f -> 9
+
+-- | k: the number of FORS trees.
+param-k: SlhParams -> Nat
+param-k p = case p of
+  SlhSha2128s -> 14; SlhShake128s -> 14; SlhSha2128f -> 33; SlhShake128f -> 33
+  SlhSha2192s -> 17; SlhShake192s -> 17; SlhSha2192f -> 33; SlhShake192f -> 33
+  SlhSha2256s -> 22; SlhShake256s -> 22; SlhSha2256f -> 35; SlhShake256f -> 35
+
+-- | m: the message digest's length in bytes.
+param-m: SlhParams -> Nat
+param-m p = case p of
+  SlhSha2128s -> 30; SlhShake128s -> 30; SlhSha2128f -> 34; SlhShake128f -> 34
+  SlhSha2192s -> 39; SlhShake192s -> 39; SlhSha2192f -> 42; SlhShake192f -> 42
+  SlhSha2256s -> 47; SlhShake256s -> 47; SlhSha2256f -> 49; SlhShake256f -> 49
+
+-- | len = 2n + 3: the number of WOTS+ chains (len1 = 2n message digits, len2 = 3 checksum digits).
+param-len: SlhParams -> Nat
+param-len p = 2 * param-n p + 3
+
+-- | ceil(k * a / 8): the bytes of the digest that select FORS leaves.
+param-md-bytes: SlhParams -> Nat
+param-md-bytes p = (param-k p * param-a p + 7) / 8
+
+-- | h - h / d: the bits of the tree index.
+param-tree-bits: SlhParams -> Nat
+param-tree-bits p = case p of
+  SlhSha2128s -> 54; SlhShake128s -> 54; SlhSha2128f -> 63; SlhShake128f -> 63
+  SlhSha2192s -> 54; SlhShake192s -> 54; SlhSha2192f -> 63; SlhShake192f -> 63
+  SlhSha2256s -> 56; SlhShake256s -> 56; SlhSha2256f -> 64; SlhShake256f -> 64
+
+-- | ceil((h - h / d) / 8): the bytes of the digest that give the tree index.
+param-tree-bytes: SlhParams -> Nat
+param-tree-bytes p = (param-tree-bits p + 7) / 8
+
+-- | ceil(h / (8 d)): the bytes of the digest that give the leaf index.
+param-leaf-bytes: SlhParams -> Nat
+param-leaf-bytes p = (param-hp p + 7) / 8
+
+-- | 2n: PK.seed || PK.root.
+slh-public-key-size: SlhParams -> Nat
+slh-public-key-size p = 2 * param-n p
+
+-- | 4n: SK.seed || SK.prf || PK.seed || PK.root.
+slh-private-key-size: SlhParams -> Nat
+slh-private-key-size p = 4 * param-n p
+
+-- | (1 + k (1 + a) + h + d len) n: R, the FORS signature and the hypertree signature.
+slh-signature-size: SlhParams -> Nat
+slh-signature-size p =
+  (1 + param-k p * (1 + param-a p) + param-h p + param-d p * param-len p) * param-n p

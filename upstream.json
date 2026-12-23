@@ -1,0 +1,48 @@
+{
+ "upstreams": {
+  "acvp-server": {
+   "repo": "https://github.com/usnistgov/ACVP-Server.git",
+   "tag": "v1.1.0.44",
+   "commit": "c719d09ba78c58c8a2083f0967c23fafb2e088bc",
+   "licence": "NIST-PD (not subject to copyright in the United States; README, License)",
+   "licence_file": "README.md",
+   "roles": [
+    "conformance-suite",
+    "test-data"
+   ],
+   "stable": "^v(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)$",
+   "note": "Newest release at pinning (2026-12-23); master's one later commit is xofDRBG and ML-KEM hotfixes.",
+   "reads": {
+    "gen-val/json-files/SLH-DSA-keyGen-FIPS205/": "steps/fetch.sh fetches internalProjection.json; conformance/acvp.py reads it",
+    "gen-val/json-files/SLH-DSA-sigGen-FIPS205/": "the same",
+    "gen-val/json-files/SLH-DSA-sigVer-FIPS205/": "the same",
+    "gen-val/json-files/SLH-DSA-sigGen-FIPS205-tr1/": "the same",
+    "gen-val/json-files/SLH-DSA-sigVer-FIPS205-tr1/": "the same"
+   }
+  },
+  "rustcrypto-slh-dsa": {
+   "repo": "https://github.com/RustCrypto/signatures.git",
+   "tag": "slh-dsa/v0.2.0",
+   "commit": "69d25bc5ba2f1512104e0341e1155801af28d053",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_file": "slh-dsa/LICENSE-APACHE",
+   "roles": [
+    "reference"
+   ],
+   "stable": "^slh-dsa/v(\\d+)\\.(\\d+)\\.(\\d+)$",
+   "note": "The Rust competitor, crate slh-dsa 0.2.0 on crates.io (2026-12-03), newest stable; final FIPS 205. Called through cinch-bindings' crates route; no code ported from it."
+  },
+  "pqcrypto": {
+   "repo": "https://github.com/backbone-hq/pqcrypto.git",
+   "tag": "v1.0.0",
+   "commit": "d47c464e6e803828e1e030474c5abfe09ec5c320",
+   "licence": "Apache-2.0",
+   "licence_file": "LICENSE",
+   "roles": [
+    "reference"
+   ],
+   "stable": "^v(\\d+)\\.(\\d+)\\.(\\d+)$",
+   "note": "The Python competitor, PyPI pqcrypto 1.0.0 (2026-08-15): its own Rust implementation (backbone-sphincs 0.2.0) under PyO3, chosen because pyca/cryptography 51.0.1 has no SLH-DSA. Called through the pypi route."
+  }
+ }
+}
