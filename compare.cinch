@@ -1,0 +1,301 @@
+-- | This library against the libraries it competes with, in one process: RustCrypto's slh-dsa
+-- crate and PyPI's pqcrypto (PQClean's C behind CPython), called the way a Rust or Python
+-- program calls them, through cinch-bindings' `crates` and `pypi` routes (bench/rust.cinch,
+-- bench/python.cinch). Built on Stage 3 with both routes and run by bench/compare.py
+-- (port.json, step "compare"). cinch-ml-dsa's compare.cinch, its pattern copied.
+--
+-- The cases, each one call per library per round, timed by the runtime's monotonic clock
+-- around that call, so no library pays process start-up:
+--
+--   keygen/P   one key pair. This library and the crate from three fixed n-byte seeds
+--              (FIPS 205 slh_keygen_internal); pqcrypto from the operating system's randomness,
+--              since it takes no seed.
+--   sign/P     one signature of a 1 KiB message under an empty context, by a key made once:
+--              deterministic in this library and the crate; pqcrypto's `sign` is hedged and
+--              offers no deterministic form, which costs it one n-byte random draw.
+--   verify/P   `verify-reps` verifications of this library's signature, by a public key
+--              decoded once.
+--
+-- P is SHA2-128s, SHA2-128f, SHA2-256s and the same three in SHAKE. Every library signs and
+-- verifies with this library's key, so all three do the same work. A case's answer is the
+-- count of its calls that succeeded (a key of the right length, a signature this library
+-- verifies, a verification that accepts), so every library must answer the same.
+-- Prints one line per case, library and round: case, library, nanoseconds, answer. The rounds
+-- interleave the libraries, so a disturbance on the machine reaches all of them.
+--
+-- Exit status: 0 done; 1 a set's key or signature failed (the libraries' answers then disagree).
+
+import bench/python
+import bench/rust
+import data/bytes
+import data/option
+import data/result
+import data/string
+import route/held
+import route/py (py-item)
+import slh-dsa/dsa
+import slh-dsa/params
+import slh-dsa/util
+
+foreign import ccall "cinch_clock_monotonic_ns" now-ns: [IO] I64
+
+-- | The rounds run: the first warms the caches and the libraries' code.
+rounds-wanted: Nat
+rounds-wanted = 21
+
+-- | Verifications per timed call.
+verify-reps: Nat
+verify-reps = 10
+
+-- | The sets compared.
+sets: List SlhParams
+sets = Cons SlhSha2128s (Cons SlhSha2128f (Cons SlhSha2256s (Cons SlhShake128s (Cons SlhShake128f (Cons SlhShake256s Nil)))))
+
+say: String -> [IO] Unit
+say s = ioWrite (string-to-bytes (string-concat s "\n"))
+
+cat3: String -> String -> String -> String
+cat3 a b c = string-concat a (string-concat b c)
+
+line: String -> String -> I64 -> I64 -> [IO] Unit
+line kase name ns answer =
+  say (cat3 kase " " (cat3 name " " (cat3 (string-from-i64 ns) " " (string-from-i64 answer))))
+
+-- | n bytes of a fixed pattern starting at s.
+pattern: Nat -> Nat -> Bytes
+pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+
+#[decreases(left)]
+fill: Bytes -> Nat -> Nat -> Nat -> Unit
+fill b i left s =
+  if left == 0 then ()
+  else let _ = put-u8 b i (wrapping-u64-to-u8 (u64-of (i * 7 + s))) in fill b (i + 1) (left - 1) s
+
+message: Bytes
+message = pattern 1024 11
+
+empty: Bytes
+empty = bytes-new 0
+
+-- | A set's name in the case names, "SLH-DSA-" left off.
+short-name: SlhParams -> String
+short-name p = case p of
+  SlhSha2128s -> "SHA2-128s"
+  SlhSha2128f -> "SHA2-128f"
+  SlhSha2256s -> "SHA2-256s"
+  SlhShake128s -> "SHAKE-128s"
+  SlhShake128f -> "SHAKE-128f"
+  SlhShake256s -> "SHAKE-256s"
+  _ -> slh-params-name p
+
+one-if: Bool -> I64
+one-if ok = if ok then 1 else 0
+
+-- This library --------------------------------------------------------------------------
+-- Each workload is an action, so it runs where it is bound, between the two clock reads, and
+-- every round runs it again.
+
+cinch-keygen: SlhParams -> Bytes -> Bytes -> Bytes -> [IO] I64
+cinch-keygen p a b c = case slh-keygen-internal p a b c of
+  Ok sk -> one-if (bytes-len (slh-public-key-bytes (slh-public-key-of sk)) == slh-public-key-size p)
+  Err _ -> 0
+
+cinch-sign: SlhParams -> Bytes -> [IO] Bytes
+cinch-sign p skb = case slh-private-key p skb of
+  Err _ -> empty
+  Ok sk -> case slh-sign-deterministic sk message empty of
+    Ok s -> s
+    Err _ -> empty
+
+-- | Whether sig verifies over the message under the public key pkb.
+verifies: SlhParams -> Bytes -> Bytes -> Bool
+verifies p pkb sig = case slh-public-key p pkb of
+  Ok pk -> slh-verify pk message empty sig
+  Err _ -> False
+
+#[decreases(n)]
+cinch-verify-n: SlhPublicKey -> Bytes -> Nat -> I64 -> I64
+cinch-verify-n pk sig n acc =
+  if n == 0 then acc
+  else cinch-verify-n pk sig (n - 1) (if slh-verify pk message empty sig then wrapping-add-i64 acc 1 else acc)
+
+cinch-verify: SlhParams -> Bytes -> Bytes -> [IO] I64
+cinch-verify p pkb sig = case slh-public-key p pkb of
+  Ok pk -> cinch-verify-n pk sig verify-reps 0
+  Err _ -> 0
+
+-- The crate ------------------------------------------------------------------------------
+
+-- | Whether the crate's last call failed, read and cleared.
+failed-call: [IO] Bool
+failed-call = do
+  e <- route-error
+  is-some e
+
+#[decreases(n)]
+rs-verify-n: SlhParams -> Held -> Held -> Held -> Held -> Nat -> I64 -> [IO] I64
+rs-verify-n p vk m c s n acc =
+  if n == 0 then acc
+  else do
+    _ <- rs-verify p vk m c s
+    bad <- failed-call
+    rs-verify-n p vk m c s (n - 1) (if bad then acc else wrapping-add-i64 acc 1)
+
+#[decreases(n)]
+py-verify-n: SlhParams -> Held -> Held -> Held -> Held -> Nat -> I64 -> [IO] I64
+py-verify-n p k m s c n acc =
+  if n == 0 then acc
+  else do
+    h <- py-verify p k m s c
+    ok <- held-ok h
+    _ <- release h
+    _ <- failed-call
+    py-verify-n p k m s c (n - 1) (if ok then wrapping-add-i64 acc 1 else acc)
+
+-- | The signature a call returned, released: its bytes, or none.
+take: Held -> [IO] Bytes
+take h = do
+  got <- held-bytes h
+  _ <- release h
+  from-option empty got
+
+-- One round of one set -------------------------------------------------------------------
+
+round-set: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Held -> Held -> Held -> [IO] Unit
+round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
+  let tag = short-name p
+  -- keygen
+  t0 <- now-ns
+  a <- cinch-keygen p seeds-a seeds-b seeds-c
+  t1 <- now-ns
+  _ <- line (string-concat "keygen/" tag) "cinch-slh-dsa" (wrapping-sub-i64 t1 t0) a
+  b <- with-bytes seeds-a (\x -> with-bytes seeds-b (\y -> with-bytes seeds-c (\z -> do
+    u0 <- now-ns
+    k <- rs-keygen p x y z
+    u1 <- now-ns
+    ok <- held-ok k
+    _ <- release k
+    _ <- failed-call
+    _ <- line (string-concat "keygen/" tag) "slh-dsa-rs" (wrapping-sub-i64 u1 u0) (one-if ok)
+    one-if ok)))
+  v0 <- now-ns
+  pair <- py-keygen p
+  v1 <- now-ns
+  pk-h <- py-item pair 0
+  _ <- release pair
+  py-pk <- take pk-h
+  _ <- failed-call
+  _ <- line (string-concat "keygen/" tag) "pqcrypto-py" (wrapping-sub-i64 v1 v0) (one-if (bytes-len py-pk == slh-public-key-size p))
+  -- sign
+  s0 <- now-ns
+  sig <- cinch-sign p skb
+  s1 <- now-ns
+  _ <- line (string-concat "sign/" tag) "cinch-slh-dsa" (wrapping-sub-i64 s1 s0) (one-if (verifies p pkb sig))
+  none <- held-none
+  rs-n <- with-bytes message (\m -> with-bytes empty (\c -> do
+    w0 <- now-ns
+    h <- rs-sign p rk m c none
+    w1 <- now-ns
+    v <- rs-sig-bytes p h
+    _ <- release h
+    got <- take v
+    _ <- failed-call
+    let n = one-if (verifies p pkb got)
+    _ <- line (string-concat "sign/" tag) "slh-dsa-rs" (wrapping-sub-i64 w1 w0) n
+    n))
+  _ <- release none
+  py-n <- with-bytes skb (\k -> with-bytes message (\m -> with-bytes empty (\c -> do
+    x0 <- now-ns
+    h <- py-sign p k m c
+    x1 <- now-ns
+    got <- take h
+    _ <- failed-call
+    let n = one-if (verifies p pkb got)
+    _ <- line (string-concat "sign/" tag) "pqcrypto-py" (wrapping-sub-i64 x1 x0) n
+    n)))
+  -- verify, of this library's signature
+  y0 <- now-ns
+  c-ok <- cinch-verify p pkb sig
+  y1 <- now-ns
+  _ <- line (string-concat "verify/" tag) "cinch-slh-dsa" (wrapping-sub-i64 y1 y0) c-ok
+  r-ok <- with-bytes message (\m -> with-bytes empty (\c -> do
+    z0 <- now-ns
+    n <- rs-verify-n p rvk m c rsig verify-reps 0
+    z1 <- now-ns
+    _ <- line (string-concat "verify/" tag) "slh-dsa-rs" (wrapping-sub-i64 z1 z0) n
+    n))
+  p-ok <- with-bytes pkb (\k -> with-bytes message (\m -> with-bytes sig (\s -> with-bytes empty (\c -> do
+    q0 <- now-ns
+    n <- py-verify-n p k m s c verify-reps 0
+    q1 <- now-ns
+    _ <- line (string-concat "verify/" tag) "pqcrypto-py" (wrapping-sub-i64 q1 q0) n
+    n))))
+  ()
+
+#[decreases(left)]
+rounds: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Held -> Held -> Held -> Nat -> [IO] Unit
+rounds p pkb skb a b c rk rvk rsig left =
+  if left == 0 then ()
+  else do
+    _ <- round-set p pkb skb a b c rk rvk rsig
+    rounds p pkb skb a b c rk rvk rsig (left - 1)
+
+-- | The keys each library uses for one set, made once, then its rounds.
+run-set: SlhParams -> [IO] Bool
+run-set p = run-keys p (key-public p) (key-private p) (key-signature p) (seed p 1) (seed p 2) (seed p 3)
+
+-- | Seed i of the set's three, n bytes each.
+seed: SlhParams -> Nat -> Bytes
+seed p i = pattern (param-n p) i
+
+-- | This library's private key from the three seeds, as bytes; none if keygen failed.
+key-private: SlhParams -> Bytes
+key-private p = case slh-keygen-internal p (seed p 1) (seed p 2) (seed p 3) of
+  Ok sk -> slh-private-key-bytes sk
+  Err _ -> empty
+
+-- | Its public key, as bytes.
+key-public: SlhParams -> Bytes
+key-public p = case slh-keygen-internal p (seed p 1) (seed p 2) (seed p 3) of
+  Ok sk -> slh-public-key-bytes (slh-public-key-of sk)
+  Err _ -> empty
+
+-- | Its deterministic signature of the message, as bytes.
+key-signature: SlhParams -> Bytes
+key-signature p = case slh-keygen-internal p (seed p 1) (seed p 2) (seed p 3) of
+  Ok sk -> (case slh-sign-deterministic sk message empty of
+    Ok s -> s
+    Err _ -> empty)
+  Err _ -> empty
+
+rs-key-of: SlhParams -> Bytes -> Bytes -> Bytes -> [IO] Held
+rs-key-of p a b c = with-bytes a (\x -> with-bytes b (\y -> with-bytes c (\z -> rs-keygen p x y z)))
+
+rs-vk-of: SlhParams -> Bytes -> [IO] Held
+rs-vk-of p b = with-bytes b (\k -> rs-vk-from p k)
+
+rs-sig-of: SlhParams -> Bytes -> [IO] Held
+rs-sig-of p b = with-bytes b (\s -> rs-sig-from p s)
+
+-- | The crate's keys made once from the same seeds and this library's signature, then the rounds.
+run-keys: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> [IO] Bool
+run-keys p pkb skb sig a b c = do
+  rk <- rs-key-of p a b c
+  rvk <- rs-vk-of p pkb
+  rsig <- rs-sig-of p sig
+  _ <- rounds p pkb skb a b c rk rvk rsig rounds-wanted
+  _ <- release rk
+  _ <- release rvk
+  _ <- release rsig
+  True
+
+#[diverges]
+run-sets: List SlhParams -> Bool -> [IO] Int
+run-sets ps ok = case ps of
+  Nil -> if ok then 0 else 1
+  Cons p rest -> do
+    done <- run-set p
+    run-sets rest (ok && done)
+
+main: [IO] Int
+main = run-sets sets True

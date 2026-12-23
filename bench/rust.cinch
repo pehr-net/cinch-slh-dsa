@@ -9,35 +9,119 @@
 import route/held
 import slh-dsa/dsa
 
-export Rs, rs-for, rs-keygen, rs-sk-bytes, rs-sign, rs-sig-bytes, rs-vk-from, rs-sig-from, rs-verify
+export rs-keygen, rs-sk-bytes, rs-sign, rs-sig-bytes, rs-vk-from, rs-sig-from, rs-verify
 
--- | One set's calls: keygen (SK.seed, SK.prf, PK.seed), the key's bytes, sign (key, message,
--- context, randomness or none), a signature's bytes, a verifying key and a signature from
--- bytes, verify (key, message, context, signature).
-data Rs
-  | Rs: (Held -> Held -> Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> [IO] Held)
-      -> (Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> [IO] Unit) -> Rs
+-- | The crate's keygen from SK.seed, SK.prf and PK.seed (slh_keygen_internal).
+rs-keygen: SlhParams -> Held -> Held -> Held -> [IO] Held
+rs-keygen p a b c = case p of
+  SlhSha2128s -> kg-sha2-s128 a b c
+  SlhSha2128f -> kg-sha2-f128 a b c
+  SlhSha2192s -> kg-sha2-s192 a b c
+  SlhSha2192f -> kg-sha2-f192 a b c
+  SlhSha2256s -> kg-sha2-s256 a b c
+  SlhSha2256f -> kg-sha2-f256 a b c
+  SlhShake128s -> kg-shake-s128 a b c
+  SlhShake128f -> kg-shake-f128 a b c
+  SlhShake192s -> kg-shake-s192 a b c
+  SlhShake192f -> kg-shake-f192 a b c
+  SlhShake256s -> kg-shake-s256 a b c
+  SlhShake256f -> kg-shake-f256 a b c
 
-rs-keygen: Rs -> Held -> Held -> Held -> [IO] Held
-rs-keygen r a b c = case r of Rs kg kb sg sb vf sf vy -> kg a b c
+-- | The crate's a signing key's bytes.
+rs-sk-bytes: SlhParams -> Held -> [IO] Held
+rs-sk-bytes p k = case p of
+  SlhSha2128s -> kb-sha2-s128 k
+  SlhSha2128f -> kb-sha2-f128 k
+  SlhSha2192s -> kb-sha2-s192 k
+  SlhSha2192f -> kb-sha2-f192 k
+  SlhSha2256s -> kb-sha2-s256 k
+  SlhSha2256f -> kb-sha2-f256 k
+  SlhShake128s -> kb-shake-s128 k
+  SlhShake128f -> kb-shake-f128 k
+  SlhShake192s -> kb-shake-s192 k
+  SlhShake192f -> kb-shake-f192 k
+  SlhShake256s -> kb-shake-s256 k
+  SlhShake256f -> kb-shake-f256 k
 
-rs-sk-bytes: Rs -> Held -> [IO] Held
-rs-sk-bytes r k = case r of Rs kg kb sg sb vf sf vy -> kb k
+-- | The crate's sign: key, message, context, randomness or none.
+rs-sign: SlhParams -> Held -> Held -> Held -> Held -> [IO] Held
+rs-sign p k m c o = case p of
+  SlhSha2128s -> sg-sha2-s128 k m c o
+  SlhSha2128f -> sg-sha2-f128 k m c o
+  SlhSha2192s -> sg-sha2-s192 k m c o
+  SlhSha2192f -> sg-sha2-f192 k m c o
+  SlhSha2256s -> sg-sha2-s256 k m c o
+  SlhSha2256f -> sg-sha2-f256 k m c o
+  SlhShake128s -> sg-shake-s128 k m c o
+  SlhShake128f -> sg-shake-f128 k m c o
+  SlhShake192s -> sg-shake-s192 k m c o
+  SlhShake192f -> sg-shake-f192 k m c o
+  SlhShake256s -> sg-shake-s256 k m c o
+  SlhShake256f -> sg-shake-f256 k m c o
 
-rs-sign: Rs -> Held -> Held -> Held -> Held -> [IO] Held
-rs-sign r k m c o = case r of Rs kg kb sg sb vf sf vy -> sg k m c o
+-- | The crate's a signature's bytes.
+rs-sig-bytes: SlhParams -> Held -> [IO] Held
+rs-sig-bytes p s = case p of
+  SlhSha2128s -> sb-sha2-s128 s
+  SlhSha2128f -> sb-sha2-f128 s
+  SlhSha2192s -> sb-sha2-s192 s
+  SlhSha2192f -> sb-sha2-f192 s
+  SlhSha2256s -> sb-sha2-s256 s
+  SlhSha2256f -> sb-sha2-f256 s
+  SlhShake128s -> sb-shake-s128 s
+  SlhShake128f -> sb-shake-f128 s
+  SlhShake192s -> sb-shake-s192 s
+  SlhShake192f -> sb-shake-f192 s
+  SlhShake256s -> sb-shake-s256 s
+  SlhShake256f -> sb-shake-f256 s
 
-rs-sig-bytes: Rs -> Held -> [IO] Held
-rs-sig-bytes r s = case r of Rs kg kb sg sb vf sf vy -> sb s
+-- | The crate's a verifying key from bytes.
+rs-vk-from: SlhParams -> Held -> [IO] Held
+rs-vk-from p b = case p of
+  SlhSha2128s -> vf-sha2-s128 b
+  SlhSha2128f -> vf-sha2-f128 b
+  SlhSha2192s -> vf-sha2-s192 b
+  SlhSha2192f -> vf-sha2-f192 b
+  SlhSha2256s -> vf-sha2-s256 b
+  SlhSha2256f -> vf-sha2-f256 b
+  SlhShake128s -> vf-shake-s128 b
+  SlhShake128f -> vf-shake-f128 b
+  SlhShake192s -> vf-shake-s192 b
+  SlhShake192f -> vf-shake-f192 b
+  SlhShake256s -> vf-shake-s256 b
+  SlhShake256f -> vf-shake-f256 b
 
-rs-vk-from: Rs -> Held -> [IO] Held
-rs-vk-from r b = case r of Rs kg kb sg sb vf sf vy -> vf b
+-- | The crate's a signature from bytes.
+rs-sig-from: SlhParams -> Held -> [IO] Held
+rs-sig-from p b = case p of
+  SlhSha2128s -> sf-sha2-s128 b
+  SlhSha2128f -> sf-sha2-f128 b
+  SlhSha2192s -> sf-sha2-s192 b
+  SlhSha2192f -> sf-sha2-f192 b
+  SlhSha2256s -> sf-sha2-s256 b
+  SlhSha2256f -> sf-sha2-f256 b
+  SlhShake128s -> sf-shake-s128 b
+  SlhShake128f -> sf-shake-f128 b
+  SlhShake192s -> sf-shake-s192 b
+  SlhShake192f -> sf-shake-f192 b
+  SlhShake256s -> sf-shake-s256 b
+  SlhShake256f -> sf-shake-f256 b
 
-rs-sig-from: Rs -> Held -> [IO] Held
-rs-sig-from r b = case r of Rs kg kb sg sb vf sf vy -> sf b
-
-rs-verify: Rs -> Held -> Held -> Held -> Held -> [IO] Unit
-rs-verify r k m c s = case r of Rs kg kb sg sb vf sf vy -> vy k m c s
+-- | The crate's verify: key, message, context, signature; a failure is the route's error.
+rs-verify: SlhParams -> Held -> Held -> Held -> Held -> [IO] Unit
+rs-verify p k m c s = case p of
+  SlhSha2128s -> vy-sha2-s128 k m c s
+  SlhSha2128f -> vy-sha2-f128 k m c s
+  SlhSha2192s -> vy-sha2-s192 k m c s
+  SlhSha2192f -> vy-sha2-f192 k m c s
+  SlhSha2256s -> vy-sha2-s256 k m c s
+  SlhSha2256f -> vy-sha2-f256 k m c s
+  SlhShake128s -> vy-shake-s128 k m c s
+  SlhShake128f -> vy-shake-f128 k m c s
+  SlhShake192s -> vy-shake-s192 k m c s
+  SlhShake192f -> vy-shake-f192 k m c s
+  SlhShake256s -> vy-shake-s256 k m c s
+  SlhShake256f -> vy-shake-f256 k m c s
 
 foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128s>::slh_keygen_internal" kg-sha2-s128: Held -> Held -> Held -> [IO] Held
 foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128s>::to_vec" kb-sha2-s128: Held -> [IO] Held
@@ -134,30 +218,3 @@ foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256f>::to_vec" sb-shake
 foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256f>::try_from(&[u8])" vf-shake-f256: Held -> [IO] Held
 foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256f>::try_from(&[u8])" sf-shake-f256: Held -> [IO] Held
 foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256f>::try_verify_with_context" vy-shake-f256: Held -> Held -> Held -> Held -> [IO] Unit
--- | The crate's calls for a set.
-rs-for: SlhParams -> Option Rs
-rs-for p = case p of
-  SlhSha2128s -> Some (Rs (\a b c -> kg-sha2-s128 a b c) (\k -> kb-sha2-s128 k) (\k m c o -> sg-sha2-s128 k m c o)
-    (\s -> sb-sha2-s128 s) (\b -> vf-sha2-s128 b) (\b -> sf-sha2-s128 b) (\k m c s -> vy-sha2-s128 k m c s))
-  SlhSha2128f -> Some (Rs (\a b c -> kg-sha2-f128 a b c) (\k -> kb-sha2-f128 k) (\k m c o -> sg-sha2-f128 k m c o)
-    (\s -> sb-sha2-f128 s) (\b -> vf-sha2-f128 b) (\b -> sf-sha2-f128 b) (\k m c s -> vy-sha2-f128 k m c s))
-  SlhSha2192s -> Some (Rs (\a b c -> kg-sha2-s192 a b c) (\k -> kb-sha2-s192 k) (\k m c o -> sg-sha2-s192 k m c o)
-    (\s -> sb-sha2-s192 s) (\b -> vf-sha2-s192 b) (\b -> sf-sha2-s192 b) (\k m c s -> vy-sha2-s192 k m c s))
-  SlhSha2192f -> Some (Rs (\a b c -> kg-sha2-f192 a b c) (\k -> kb-sha2-f192 k) (\k m c o -> sg-sha2-f192 k m c o)
-    (\s -> sb-sha2-f192 s) (\b -> vf-sha2-f192 b) (\b -> sf-sha2-f192 b) (\k m c s -> vy-sha2-f192 k m c s))
-  SlhSha2256s -> Some (Rs (\a b c -> kg-sha2-s256 a b c) (\k -> kb-sha2-s256 k) (\k m c o -> sg-sha2-s256 k m c o)
-    (\s -> sb-sha2-s256 s) (\b -> vf-sha2-s256 b) (\b -> sf-sha2-s256 b) (\k m c s -> vy-sha2-s256 k m c s))
-  SlhSha2256f -> Some (Rs (\a b c -> kg-sha2-f256 a b c) (\k -> kb-sha2-f256 k) (\k m c o -> sg-sha2-f256 k m c o)
-    (\s -> sb-sha2-f256 s) (\b -> vf-sha2-f256 b) (\b -> sf-sha2-f256 b) (\k m c s -> vy-sha2-f256 k m c s))
-  SlhShake128s -> Some (Rs (\a b c -> kg-shake-s128 a b c) (\k -> kb-shake-s128 k) (\k m c o -> sg-shake-s128 k m c o)
-    (\s -> sb-shake-s128 s) (\b -> vf-shake-s128 b) (\b -> sf-shake-s128 b) (\k m c s -> vy-shake-s128 k m c s))
-  SlhShake128f -> Some (Rs (\a b c -> kg-shake-f128 a b c) (\k -> kb-shake-f128 k) (\k m c o -> sg-shake-f128 k m c o)
-    (\s -> sb-shake-f128 s) (\b -> vf-shake-f128 b) (\b -> sf-shake-f128 b) (\k m c s -> vy-shake-f128 k m c s))
-  SlhShake192s -> Some (Rs (\a b c -> kg-shake-s192 a b c) (\k -> kb-shake-s192 k) (\k m c o -> sg-shake-s192 k m c o)
-    (\s -> sb-shake-s192 s) (\b -> vf-shake-s192 b) (\b -> sf-shake-s192 b) (\k m c s -> vy-shake-s192 k m c s))
-  SlhShake192f -> Some (Rs (\a b c -> kg-shake-f192 a b c) (\k -> kb-shake-f192 k) (\k m c o -> sg-shake-f192 k m c o)
-    (\s -> sb-shake-f192 s) (\b -> vf-shake-f192 b) (\b -> sf-shake-f192 b) (\k m c s -> vy-shake-f192 k m c s))
-  SlhShake256s -> Some (Rs (\a b c -> kg-shake-s256 a b c) (\k -> kb-shake-s256 k) (\k m c o -> sg-shake-s256 k m c o)
-    (\s -> sb-shake-s256 s) (\b -> vf-shake-s256 b) (\b -> sf-shake-s256 b) (\k m c s -> vy-shake-s256 k m c s))
-  SlhShake256f -> Some (Rs (\a b c -> kg-shake-f256 a b c) (\k -> kb-shake-f256 k) (\k m c o -> sg-shake-f256 k m c o)
-    (\s -> sb-shake-f256 s) (\b -> vf-shake-f256 b) (\b -> sf-shake-f256 b) (\k m c s -> vy-shake-f256 k m c s))

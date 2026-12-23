@@ -2,6 +2,7 @@
  "port": "cinch-slh-dsa",
  "ship": [
   "bench",
+  "compare.cinch",
   "conformance",
   "conformance.cinch",
   "crates",
@@ -60,6 +61,24 @@
    "help": "round trips with RustCrypto's slh-dsa and pqcrypto through the crates and pypi routes, on Stage 3; reads PORT_SRC's wheel",
    "sandbox": "build",
    "script": "steps/crosscheck.sh"
+  },
+  "compare": {
+   "help": "this library against slh-dsa (Rust) and pqcrypto (Python) in one Stage 3 process through the routes; writes the record to PORT_OUT, brought back into bench/results/",
+   "sandbox": "build",
+   "script": "steps/compare.sh",
+   "timing": true,
+   "bring_back": [
+    {
+     "from": "record.json",
+     "to": "bench/results/",
+     "as": "record"
+    }
+   ]
+  },
+  "entry": {
+   "help": "a probe: build the entry given after -- (default compare.cinch) as compare does and run it bare; prints, writes nothing back",
+   "sandbox": "build",
+   "script": "steps/entry.sh"
   }
  },
  "sources": {
