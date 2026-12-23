@@ -1,20 +1,28 @@
 {
  "port": "cinch-slh-dsa",
  "ship": [
-  "port.json",
-  "upstream.json",
-  "main.cinch",
+  "bench",
+  "conformance",
   "conformance.cinch",
-  "steps",
+  "crates",
+  "crosscheck.cinch",
+  "main.cinch",
+  "port.json",
   "slh-dsa",
+  "steps",
   "tests",
-  "conformance"
+  "upstream.json"
  ],
  "steps": {
   "cinch": {
    "help": "any cinch command in the tree, on the seed compiler, given after --",
    "sandbox": "build",
    "script": "steps/cinch.sh"
+  },
+  "check": {
+   "help": "type-check files (default main.cinch) on the seed compiler, the pinned one where the patched seed is absent; reads only",
+   "sandbox": "build",
+   "script": "steps/check.sh"
   },
   "test": {
    "help": "the test suite on the seed compiler (cinch run main.cinch); arguments added, such as --opt-level 2",
@@ -26,20 +34,39 @@
    "sandbox": "build",
    "script": "steps/stage3.sh"
   },
-  "check": {
-   "help": "type-check files (default main.cinch) on the seed compiler, the pinned one where the patched seed is absent; reads only",
-   "sandbox": "build",
-   "script": "steps/check.sh"
-  },
   "fetch": {
-   "help": "download ACVP's SLH-DSA vectors at the pinned commit into PORT_SRC, running none of them; writes PORT_SRC/acvp",
+   "help": "download ACVP's SLH-DSA vectors, the crates and pqcrypto's wheel at their pins into PORT_SRC, running none of them",
    "sandbox": "fetch",
    "script": "steps/fetch.sh"
+  },
+  "lock": {
+   "help": "bring back crates/Cargo.lock as the fetch step resolved it; writes crates/Cargo.lock",
+   "sandbox": "build",
+   "script": "steps/lock.sh",
+   "bring_back": [
+    {
+     "from": "Cargo.lock",
+     "to": "crates/Cargo.lock",
+     "as": "file"
+    }
+   ]
   },
   "conformance": {
    "help": "ACVP's SLH-DSA vectors judged on a Stage 3 build; argument: a regular expression selecting lines (default all); reads PORT_SRC/acvp",
    "sandbox": "build",
    "script": "steps/conformance.sh"
+  },
+  "crosscheck": {
+   "help": "round trips with RustCrypto's slh-dsa and pqcrypto through the crates and pypi routes, on Stage 3; reads PORT_SRC's wheel",
+   "sandbox": "build",
+   "script": "steps/crosscheck.sh"
+  }
+ },
+ "sources": {
+  "cinch-bindings": {
+   "ship": [
+    "project/route"
+   ]
   }
  }
 }

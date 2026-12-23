@@ -1,0 +1,209 @@
+-- | Round trips between this library, RustCrypto's slh-dsa crate and PyPI's pqcrypto, in one
+-- process through cinch-bindings' routes: keys from the same seeds agree with the crate's,
+-- deterministic signatures agree byte for byte, and signatures made by each side, pure,
+-- hedged and pre-hashed, verify on the others, while a changed one verifies on none.
+--
+-- Prints "ok SET CHECK" or "fail SET CHECK" per check and a count; exits 0 when all pass.
+
+import algebra/bits
+import bench/python
+import bench/rust
+import data/bytes
+import data/option
+import data/result
+import data/string
+import route/held
+import route/py (py-item)
+import slh-dsa/dsa
+import slh-dsa/util
+import text/show (nat-to-string)
+
+say: String -> [IO] Unit
+say s = ioWrite (string-to-bytes (string-concat s "\n"))
+
+-- | n bytes counting up from s.
+pattern: Nat -> Nat -> Bytes
+pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+
+#[decreases(left)]
+fill: Bytes -> Nat -> Nat -> Nat -> Unit
+fill b i left s =
+  if left == 0 then ()
+  else let _ = put-u8 b i (wrapping-u64-to-u8 (u64-of (i * 7 + s))) in fill b (i + 1) (left - 1) s
+
+-- | A fresh copy with the last byte's low bit flipped.
+spoil: Bytes -> Bytes
+spoil b =
+  let
+    c = slice b 0 (bytes-len b)
+    i = if bytes-len c >= 1 then bytes-len c - 1 else 0
+    _ = put-u8 c i (get-u8 c i ^ 1)
+  in c
+
+-- | The bytes a call returned, released; empty when it held none.
+take: Held -> [IO] Bytes
+take h = do
+  got <- held-bytes h
+  _ <- release h
+  from-option (bytes-new 0) got
+
+-- | Whether a call failed, read and cleared.
+failed-call: [IO] Bool
+failed-call = do
+  e <- route-error
+  is-some e
+
+-- | Print and count one check.
+check: String -> String -> Bool -> [IO] Nat
+check set name ok = do
+  _ <- say (string-concat (if ok then "ok " else "fail ") (string-concat set (string-concat " " name)))
+  if ok then 0 else 1
+
+-- | The crate verifies sig over msg and ctx under pk.
+rs-verifies: Rs -> Bytes -> Bytes -> Bytes -> Bytes -> [IO] Bool
+rs-verifies r pk msg ctx sig = do
+  _ <- failed-call
+  vk <- with-bytes pk (\b -> rs-vk-from r b)
+  s <- with-bytes sig (\b -> rs-sig-from r b)
+  vk-ok <- held-ok vk
+  s-ok <- held-ok s
+  bad <- if vk-ok && s-ok then with-bytes msg (\m -> with-bytes ctx (\c -> rs-verify-failed r vk m c s)) else True
+  _ <- release vk
+  _ <- release s
+  not bad
+
+-- | The crate's verify, and whether it failed.
+rs-verify-failed: Rs -> Held -> Held -> Held -> Held -> [IO] Bool
+rs-verify-failed r vk m c s = do
+  _ <- rs-verify r vk m c s
+  failed-call
+
+-- | The crate signs msg and ctx with the key of these seeds, hedged by rnd when it is not empty.
+rs-signs: Rs -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> [IO] Bytes
+rs-signs r a b c msg ctx rnd = do
+  k <- with-bytes a (\x -> with-bytes b (\y -> with-bytes c (\z -> rs-keygen r x y z)))
+  none <- held-none
+  s <- with-bytes msg (\m -> with-bytes ctx (\x -> if bytes-len rnd == 0 then rs-sign r k m x none else with-bytes rnd (\o -> rs-sign r k m x o)))
+  _ <- release none
+  _ <- release k
+  v <- rs-sig-bytes r s
+  _ <- release s
+  take v
+
+-- | The crate's key bytes for these seeds.
+rs-key: Rs -> Bytes -> Bytes -> Bytes -> [IO] Bytes
+rs-key r a b c = do
+  k <- with-bytes a (\x -> with-bytes b (\y -> with-bytes c (\z -> rs-keygen r x y z)))
+  v <- rs-sk-bytes r k
+  _ <- release k
+  take v
+
+-- | The crate's checks for one set: (failures).
+rust-checks: SlhParams -> Rs -> [IO] Nat
+rust-checks p r =
+  let
+    set = slh-params-name p
+    n = param-n p
+    a = pattern n 1
+    b = pattern n 2
+    c = pattern n 3
+    msg = pattern 50 4
+    ctx = pattern 7 5
+    rnd = pattern n 6
+  in case slh-keygen-internal p a b c of
+    Err _ -> check set "rust: keygen" False
+    Ok sk -> let pk = slh-public-key-bytes (slh-public-key-of sk) in do
+      theirs <- rs-key r a b c
+      f1 <- check set "rust: same seeds, same key" (theirs == slh-private-key-bytes sk)
+      case slh-sign-deterministic sk msg ctx of
+        Err _ -> check set "rust: sign" False
+        Ok ours -> do
+          det <- rs-signs r a b c msg ctx (bytes-new 0)
+          f2 <- check set "rust: deterministic signatures equal" (det == ours)
+          v1 <- rs-verifies r pk msg ctx ours
+          f3 <- check set "rust verifies ours" v1
+          v2 <- rs-verifies r pk msg ctx (spoil ours)
+          f4 <- check set "rust rejects ours changed" (not v2)
+          hedged <- rs-signs r a b c msg ctx rnd
+          f5 <- check set "we verify rust's hedged" (slh-verify (slh-public-key-of sk) msg ctx hedged && not (hedged == ours))
+          f6 <- check set "we reject rust's changed" (not (slh-verify (slh-public-key-of sk) msg ctx (spoil hedged)))
+          case slh-sign sk msg ctx (Some rnd) of
+            Err _ -> check set "rust: hedged sign" False
+            Ok ours-h -> do
+              f7 <- check set "rust: hedged signatures equal" (ours-h == hedged)
+              f1 + f2 + f3 + f4 + f5 + f6 + f7
+
+-- | pqcrypto's verify accepted: its None came back, not an exception's empty Held.
+py-accepted: Held -> [IO] Bool
+py-accepted h = do
+  ok <- held-ok h
+  _ <- release h
+  _ <- failed-call
+  ok
+
+-- | pqcrypto's checks for one set: (failures).
+python-checks: SlhParams -> Py -> [IO] Nat
+python-checks p q = python-checks-on p q (slh-params-name p) (pattern 50 8) (pattern 7 9)
+
+python-checks-on: SlhParams -> Py -> String -> Bytes -> Bytes -> [IO] Nat
+python-checks-on p q set msg ctx = do
+  pair <- py-keygen q
+  pk-h <- py-item pair 0
+  sk-h <- py-item pair 1
+  _ <- release pair
+  pk <- take pk-h
+  skb <- take sk-h
+  case slh-private-key p skb of
+    Err _ -> check set "python: key length" False
+    Ok sk -> do
+      f0 <- check set "python: key pairs agree" (slh-public-key-bytes (slh-public-key-of sk) == pk)
+      case slh-sign-deterministic sk msg ctx of
+        Err _ -> check set "python: sign" False
+        Ok ours -> do
+          a1 <- with-bytes pk (\k -> with-bytes msg (\m -> with-bytes ours (\s -> with-bytes ctx (\c -> py-verify q k m s c))))
+          v1 <- py-accepted a1
+          f1 <- check set "python verifies ours" v1
+          a2 <- with-bytes pk (\k -> with-bytes msg (\m -> with-bytes (spoil ours) (\s -> with-bytes ctx (\c -> py-verify q k m s c))))
+          v2 <- py-accepted a2
+          f2 <- check set "python rejects ours changed" (not v2)
+          s-h <- with-bytes skb (\k -> with-bytes msg (\m -> with-bytes ctx (\c -> py-sign q k m c)))
+          theirs <- take s-h
+          case slh-public-key p pk of
+            Err _ -> check set "python: public key length" False
+            Ok pub -> do
+              f3 <- check set "we verify python's" (slh-verify pub msg ctx theirs)
+              _ <- say (string-concat "note " (string-concat set (if theirs == ours then " pqcrypto signs deterministically" else " pqcrypto signs hedged")))
+              f4 <- check set "we reject python's changed" (not (slh-verify pub msg ctx (spoil theirs)))
+              ph <- py-hash-sha256
+              sp-h <- with-bytes skb (\k -> with-bytes msg (\m -> with-bytes ctx (\c -> py-sign-ph q k m c ph)))
+              theirs-ph <- take sp-h
+              f5 <- check set "we verify python's pre-hash (SHA2-256)" (hash-slh-verify pub msg ctx PhSha256 theirs-ph && not (slh-verify pub msg ctx theirs-ph))
+              case hash-slh-sign-deterministic sk msg ctx PhSha256 of
+                Err _ -> check set "python: pre-hash sign" False
+                Ok ours-ph -> do
+                  a3 <- with-bytes pk (\k -> with-bytes msg (\m -> with-bytes ours-ph (\s -> with-bytes ctx (\c -> py-verify-ph q k m s c ph))))
+                  v3 <- py-accepted a3
+                  f6 <- check set "python verifies our pre-hash (SHA2-256)" v3
+                  a4 <- with-bytes pk (\k -> with-bytes msg (\m -> with-bytes ours-ph (\s -> with-bytes ctx (\c -> py-verify q k m s c))))
+                  v4 <- py-accepted a4
+                  f7 <- check set "python rejects our pre-hash as pure" (not v4)
+                  _ <- release ph
+                  f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7
+
+#[diverges]
+run: List SlhParams -> Nat -> [IO] Int
+run ps failed = case ps of
+  Nil -> do
+    _ <- say (string-concat "failed " (nat-to-string failed))
+    if failed == 0 then 0 else 1
+  Cons p rest -> do
+    fr <- case rs-for p of
+      None -> 0
+      Some r -> rust-checks p r
+    fp <- case py-for p of
+      None -> 0
+      Some q -> python-checks p q
+    run rest (failed + fr + fp)
+
+main: [IO] Int
+main = run slh-all-params 0

@@ -1,0 +1,143 @@
+-- | PyPI's pqcrypto 1.0.0, the Python competitor, called through cinch-bindings' `pypi` route
+-- as a Python program calls it: `pqcrypto.sign.slh_dsa_<set>`'s `keygen`, `sign` and
+-- `verify`, the pure interface and the pre-hash one (`hash_algorithm=`).
+--
+-- `keygen` takes no seed, so its keys are its own; `verify` returns None and raises on a bad
+-- signature, which the route gives as an empty Held. The pre-hash's `HashAlgorithm` member is
+-- read with `importlib` and `getattr`, since a `py:` import cannot read an attribute without
+-- calling it (cinch-bindings docs/gaps.md, g4).
+
+import route/held
+import slh-dsa/dsa
+
+export Py, py-for, py-keygen, py-sign, py-verify, py-sign-ph, py-verify-ph, py-hash-sha256
+
+-- | One set's calls: keygen, sign (sk, message, context), verify (pk, message, signature,
+-- context), and the same two with a hash_algorithm.
+data Py
+  | Py: ([IO] Held) -> (Held -> Held -> Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> [IO] Held)
+      -> (Held -> Held -> Held -> Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> Held -> [IO] Held) -> Py
+
+py-keygen: Py -> [IO] Held
+py-keygen q = case q of Py kg sg vy sp vp -> kg
+
+py-sign: Py -> Held -> Held -> Held -> [IO] Held
+py-sign q k m c = case q of Py kg sg vy sp vp -> sg k m c
+
+py-verify: Py -> Held -> Held -> Held -> Held -> [IO] Held
+py-verify q k m s c = case q of Py kg sg vy sp vp -> vy k m s c
+
+py-sign-ph: Py -> Held -> Held -> Held -> Held -> [IO] Held
+py-sign-ph q k m c h = case q of Py kg sg vy sp vp -> sp k m c h
+
+py-verify-ph: Py -> Held -> Held -> Held -> Held -> Held -> [IO] Held
+py-verify-ph q k m s c h = case q of Py kg sg vy sp vp -> vp k m s c h
+
+foreign import ccall "py:importlib.import_module" import-module: Held -> [IO] Held
+foreign import ccall "py:getattr" get-attr: Held -> Held -> [IO] Held
+
+-- | pqcrypto.HashAlgorithm.Sha256, the pre-hash the round trip uses.
+py-hash-sha256: [IO] Held
+py-hash-sha256 = do
+  m <- with-text "pqcrypto" (\n -> import-module n)
+  e <- with-text "HashAlgorithm" (\n -> get-attr m n)
+  with-text "Sha256" (\n -> get-attr e n)
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128s.keygen" kg-sha2-s128: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128s.sign(context=)" sg-sha2-s128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128s.verify(context=)" vy-sha2-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128s.sign(context=, hash_algorithm=)" sp-sha2-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128s.verify(context=, hash_algorithm=)" vp-sha2-s128: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128f.keygen" kg-sha2-f128: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128f.sign(context=)" sg-sha2-f128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128f.verify(context=)" vy-sha2-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128f.sign(context=, hash_algorithm=)" sp-sha2-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_128f.verify(context=, hash_algorithm=)" vp-sha2-f128: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192s.keygen" kg-sha2-s192: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192s.sign(context=)" sg-sha2-s192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192s.verify(context=)" vy-sha2-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192s.sign(context=, hash_algorithm=)" sp-sha2-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192s.verify(context=, hash_algorithm=)" vp-sha2-s192: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192f.keygen" kg-sha2-f192: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192f.sign(context=)" sg-sha2-f192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192f.verify(context=)" vy-sha2-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192f.sign(context=, hash_algorithm=)" sp-sha2-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_192f.verify(context=, hash_algorithm=)" vp-sha2-f192: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256s.keygen" kg-sha2-s256: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256s.sign(context=)" sg-sha2-s256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256s.verify(context=)" vy-sha2-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256s.sign(context=, hash_algorithm=)" sp-sha2-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256s.verify(context=, hash_algorithm=)" vp-sha2-s256: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256f.keygen" kg-sha2-f256: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256f.sign(context=)" sg-sha2-f256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256f.verify(context=)" vy-sha2-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256f.sign(context=, hash_algorithm=)" sp-sha2-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_sha2_256f.verify(context=, hash_algorithm=)" vp-sha2-f256: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128s.keygen" kg-shake-s128: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128s.sign(context=)" sg-shake-s128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128s.verify(context=)" vy-shake-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128s.sign(context=, hash_algorithm=)" sp-shake-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128s.verify(context=, hash_algorithm=)" vp-shake-s128: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128f.keygen" kg-shake-f128: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128f.sign(context=)" sg-shake-f128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128f.verify(context=)" vy-shake-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128f.sign(context=, hash_algorithm=)" sp-shake-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_128f.verify(context=, hash_algorithm=)" vp-shake-f128: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192s.keygen" kg-shake-s192: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192s.sign(context=)" sg-shake-s192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192s.verify(context=)" vy-shake-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192s.sign(context=, hash_algorithm=)" sp-shake-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192s.verify(context=, hash_algorithm=)" vp-shake-s192: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192f.keygen" kg-shake-f192: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192f.sign(context=)" sg-shake-f192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192f.verify(context=)" vy-shake-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192f.sign(context=, hash_algorithm=)" sp-shake-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_192f.verify(context=, hash_algorithm=)" vp-shake-f192: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256s.keygen" kg-shake-s256: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256s.sign(context=)" sg-shake-s256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256s.verify(context=)" vy-shake-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256s.sign(context=, hash_algorithm=)" sp-shake-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256s.verify(context=, hash_algorithm=)" vp-shake-s256: Held -> Held -> Held -> Held -> Held -> [IO] Held
+
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256f.keygen" kg-shake-f256: [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256f.sign(context=)" sg-shake-f256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256f.verify(context=)" vy-shake-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256f.sign(context=, hash_algorithm=)" sp-shake-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "py:pqcrypto.sign.slh_dsa_shake_256f.verify(context=, hash_algorithm=)" vp-shake-f256: Held -> Held -> Held -> Held -> Held -> [IO] Held
+-- | pqcrypto's calls for a set.
+py-for: SlhParams -> Option Py
+py-for p = case p of
+  SlhSha2128s -> Some (Py kg-sha2-s128 (\k m c -> sg-sha2-s128 k m c) (\k m s c -> vy-sha2-s128 k m s c)
+    (\k m c h -> sp-sha2-s128 k m c h) (\k m s c h -> vp-sha2-s128 k m s c h))
+  SlhSha2128f -> Some (Py kg-sha2-f128 (\k m c -> sg-sha2-f128 k m c) (\k m s c -> vy-sha2-f128 k m s c)
+    (\k m c h -> sp-sha2-f128 k m c h) (\k m s c h -> vp-sha2-f128 k m s c h))
+  SlhSha2192s -> Some (Py kg-sha2-s192 (\k m c -> sg-sha2-s192 k m c) (\k m s c -> vy-sha2-s192 k m s c)
+    (\k m c h -> sp-sha2-s192 k m c h) (\k m s c h -> vp-sha2-s192 k m s c h))
+  SlhSha2192f -> Some (Py kg-sha2-f192 (\k m c -> sg-sha2-f192 k m c) (\k m s c -> vy-sha2-f192 k m s c)
+    (\k m c h -> sp-sha2-f192 k m c h) (\k m s c h -> vp-sha2-f192 k m s c h))
+  SlhSha2256s -> Some (Py kg-sha2-s256 (\k m c -> sg-sha2-s256 k m c) (\k m s c -> vy-sha2-s256 k m s c)
+    (\k m c h -> sp-sha2-s256 k m c h) (\k m s c h -> vp-sha2-s256 k m s c h))
+  SlhSha2256f -> Some (Py kg-sha2-f256 (\k m c -> sg-sha2-f256 k m c) (\k m s c -> vy-sha2-f256 k m s c)
+    (\k m c h -> sp-sha2-f256 k m c h) (\k m s c h -> vp-sha2-f256 k m s c h))
+  SlhShake128s -> Some (Py kg-shake-s128 (\k m c -> sg-shake-s128 k m c) (\k m s c -> vy-shake-s128 k m s c)
+    (\k m c h -> sp-shake-s128 k m c h) (\k m s c h -> vp-shake-s128 k m s c h))
+  SlhShake128f -> Some (Py kg-shake-f128 (\k m c -> sg-shake-f128 k m c) (\k m s c -> vy-shake-f128 k m s c)
+    (\k m c h -> sp-shake-f128 k m c h) (\k m s c h -> vp-shake-f128 k m s c h))
+  SlhShake192s -> Some (Py kg-shake-s192 (\k m c -> sg-shake-s192 k m c) (\k m s c -> vy-shake-s192 k m s c)
+    (\k m c h -> sp-shake-s192 k m c h) (\k m s c h -> vp-shake-s192 k m s c h))
+  SlhShake192f -> Some (Py kg-shake-f192 (\k m c -> sg-shake-f192 k m c) (\k m s c -> vy-shake-f192 k m s c)
+    (\k m c h -> sp-shake-f192 k m c h) (\k m s c h -> vp-shake-f192 k m s c h))
+  SlhShake256s -> Some (Py kg-shake-s256 (\k m c -> sg-shake-s256 k m c) (\k m s c -> vy-shake-s256 k m s c)
+    (\k m c h -> sp-shake-s256 k m c h) (\k m s c h -> vp-shake-s256 k m s c h))
+  SlhShake256f -> Some (Py kg-shake-f256 (\k m c -> sg-shake-f256 k m c) (\k m s c -> vy-shake-f256 k m s c)
+    (\k m c h -> sp-shake-f256 k m c h) (\k m s c h -> vp-shake-f256 k m s c h))

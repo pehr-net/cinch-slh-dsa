@@ -1,0 +1,163 @@
+-- | RustCrypto's slh-dsa 0.2.0, the Rust competitor, called through cinch-bindings' `crates`
+-- route as a Rust program calls it: its public API by path, one declaration per call and
+-- parameter set (the crate's sets are generic type arguments, so each is its own function).
+--
+-- The crate has no pre-hash interface: HashSLH-DSA would go through `slh_sign_internal`,
+-- whose `&[&[u8]]` message has no route type (cinch-bindings docs/gaps.md), so only the
+-- internal key generation and the pure interface are called.
+
+import route/held
+import slh-dsa/dsa
+
+export Rs, rs-for, rs-keygen, rs-sk-bytes, rs-sign, rs-sig-bytes, rs-vk-from, rs-sig-from, rs-verify
+
+-- | One set's calls: keygen (SK.seed, SK.prf, PK.seed), the key's bytes, sign (key, message,
+-- context, randomness or none), a signature's bytes, a verifying key and a signature from
+-- bytes, verify (key, message, context, signature).
+data Rs
+  | Rs: (Held -> Held -> Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> [IO] Held)
+      -> (Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> [IO] Held) -> (Held -> Held -> Held -> Held -> [IO] Unit) -> Rs
+
+rs-keygen: Rs -> Held -> Held -> Held -> [IO] Held
+rs-keygen r a b c = case r of Rs kg kb sg sb vf sf vy -> kg a b c
+
+rs-sk-bytes: Rs -> Held -> [IO] Held
+rs-sk-bytes r k = case r of Rs kg kb sg sb vf sf vy -> kb k
+
+rs-sign: Rs -> Held -> Held -> Held -> Held -> [IO] Held
+rs-sign r k m c o = case r of Rs kg kb sg sb vf sf vy -> sg k m c o
+
+rs-sig-bytes: Rs -> Held -> [IO] Held
+rs-sig-bytes r s = case r of Rs kg kb sg sb vf sf vy -> sb s
+
+rs-vk-from: Rs -> Held -> [IO] Held
+rs-vk-from r b = case r of Rs kg kb sg sb vf sf vy -> vf b
+
+rs-sig-from: Rs -> Held -> [IO] Held
+rs-sig-from r b = case r of Rs kg kb sg sb vf sf vy -> sf b
+
+rs-verify: Rs -> Held -> Held -> Held -> Held -> [IO] Unit
+rs-verify r k m c s = case r of Rs kg kb sg sb vf sf vy -> vy k m c s
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128s>::slh_keygen_internal" kg-sha2-s128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128s>::to_vec" kb-sha2-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128s>::try_sign_with_context" sg-sha2-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_128s>::to_vec" sb-sha2-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_128s>::try_from(&[u8])" vf-sha2-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_128s>::try_from(&[u8])" sf-sha2-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_128s>::try_verify_with_context" vy-sha2-s128: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128f>::slh_keygen_internal" kg-sha2-f128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128f>::to_vec" kb-sha2-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_128f>::try_sign_with_context" sg-sha2-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_128f>::to_vec" sb-sha2-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_128f>::try_from(&[u8])" vf-sha2-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_128f>::try_from(&[u8])" sf-sha2-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_128f>::try_verify_with_context" vy-sha2-f128: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192s>::slh_keygen_internal" kg-sha2-s192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192s>::to_vec" kb-sha2-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192s>::try_sign_with_context" sg-sha2-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_192s>::to_vec" sb-sha2-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_192s>::try_from(&[u8])" vf-sha2-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_192s>::try_from(&[u8])" sf-sha2-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_192s>::try_verify_with_context" vy-sha2-s192: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192f>::slh_keygen_internal" kg-sha2-f192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192f>::to_vec" kb-sha2-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_192f>::try_sign_with_context" sg-sha2-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_192f>::to_vec" sb-sha2-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_192f>::try_from(&[u8])" vf-sha2-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_192f>::try_from(&[u8])" sf-sha2-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_192f>::try_verify_with_context" vy-sha2-f192: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256s>::slh_keygen_internal" kg-sha2-s256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256s>::to_vec" kb-sha2-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256s>::try_sign_with_context" sg-sha2-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_256s>::to_vec" sb-sha2-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_256s>::try_from(&[u8])" vf-sha2-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_256s>::try_from(&[u8])" sf-sha2-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_256s>::try_verify_with_context" vy-sha2-s256: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256f>::slh_keygen_internal" kg-sha2-f256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256f>::to_vec" kb-sha2-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Sha2_256f>::try_sign_with_context" sg-sha2-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_256f>::to_vec" sb-sha2-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_256f>::try_from(&[u8])" vf-sha2-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Sha2_256f>::try_from(&[u8])" sf-sha2-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Sha2_256f>::try_verify_with_context" vy-sha2-f256: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128s>::slh_keygen_internal" kg-shake-s128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128s>::to_vec" kb-shake-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128s>::try_sign_with_context" sg-shake-s128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake128s>::to_vec" sb-shake-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake128s>::try_from(&[u8])" vf-shake-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake128s>::try_from(&[u8])" sf-shake-s128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake128s>::try_verify_with_context" vy-shake-s128: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128f>::slh_keygen_internal" kg-shake-f128: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128f>::to_vec" kb-shake-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake128f>::try_sign_with_context" sg-shake-f128: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake128f>::to_vec" sb-shake-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake128f>::try_from(&[u8])" vf-shake-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake128f>::try_from(&[u8])" sf-shake-f128: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake128f>::try_verify_with_context" vy-shake-f128: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192s>::slh_keygen_internal" kg-shake-s192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192s>::to_vec" kb-shake-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192s>::try_sign_with_context" sg-shake-s192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake192s>::to_vec" sb-shake-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake192s>::try_from(&[u8])" vf-shake-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake192s>::try_from(&[u8])" sf-shake-s192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake192s>::try_verify_with_context" vy-shake-s192: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192f>::slh_keygen_internal" kg-shake-f192: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192f>::to_vec" kb-shake-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake192f>::try_sign_with_context" sg-shake-f192: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake192f>::to_vec" sb-shake-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake192f>::try_from(&[u8])" vf-shake-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake192f>::try_from(&[u8])" sf-shake-f192: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake192f>::try_verify_with_context" vy-shake-f192: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256s>::slh_keygen_internal" kg-shake-s256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256s>::to_vec" kb-shake-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256s>::try_sign_with_context" sg-shake-s256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256s>::to_vec" sb-shake-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256s>::try_from(&[u8])" vf-shake-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256s>::try_from(&[u8])" sf-shake-s256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256s>::try_verify_with_context" vy-shake-s256: Held -> Held -> Held -> Held -> [IO] Unit
+
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256f>::slh_keygen_internal" kg-shake-f256: Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256f>::to_vec" kb-shake-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::SigningKey::<slh_dsa::Shake256f>::try_sign_with_context" sg-shake-f256: Held -> Held -> Held -> Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256f>::to_vec" sb-shake-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256f>::try_from(&[u8])" vf-shake-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::Signature::<slh_dsa::Shake256f>::try_from(&[u8])" sf-shake-f256: Held -> [IO] Held
+foreign import ccall "slh_dsa::VerifyingKey::<slh_dsa::Shake256f>::try_verify_with_context" vy-shake-f256: Held -> Held -> Held -> Held -> [IO] Unit
+-- | The crate's calls for a set.
+rs-for: SlhParams -> Option Rs
+rs-for p = case p of
+  SlhSha2128s -> Some (Rs (\a b c -> kg-sha2-s128 a b c) (\k -> kb-sha2-s128 k) (\k m c o -> sg-sha2-s128 k m c o)
+    (\s -> sb-sha2-s128 s) (\b -> vf-sha2-s128 b) (\b -> sf-sha2-s128 b) (\k m c s -> vy-sha2-s128 k m c s))
+  SlhSha2128f -> Some (Rs (\a b c -> kg-sha2-f128 a b c) (\k -> kb-sha2-f128 k) (\k m c o -> sg-sha2-f128 k m c o)
+    (\s -> sb-sha2-f128 s) (\b -> vf-sha2-f128 b) (\b -> sf-sha2-f128 b) (\k m c s -> vy-sha2-f128 k m c s))
+  SlhSha2192s -> Some (Rs (\a b c -> kg-sha2-s192 a b c) (\k -> kb-sha2-s192 k) (\k m c o -> sg-sha2-s192 k m c o)
+    (\s -> sb-sha2-s192 s) (\b -> vf-sha2-s192 b) (\b -> sf-sha2-s192 b) (\k m c s -> vy-sha2-s192 k m c s))
+  SlhSha2192f -> Some (Rs (\a b c -> kg-sha2-f192 a b c) (\k -> kb-sha2-f192 k) (\k m c o -> sg-sha2-f192 k m c o)
+    (\s -> sb-sha2-f192 s) (\b -> vf-sha2-f192 b) (\b -> sf-sha2-f192 b) (\k m c s -> vy-sha2-f192 k m c s))
+  SlhSha2256s -> Some (Rs (\a b c -> kg-sha2-s256 a b c) (\k -> kb-sha2-s256 k) (\k m c o -> sg-sha2-s256 k m c o)
+    (\s -> sb-sha2-s256 s) (\b -> vf-sha2-s256 b) (\b -> sf-sha2-s256 b) (\k m c s -> vy-sha2-s256 k m c s))
+  SlhSha2256f -> Some (Rs (\a b c -> kg-sha2-f256 a b c) (\k -> kb-sha2-f256 k) (\k m c o -> sg-sha2-f256 k m c o)
+    (\s -> sb-sha2-f256 s) (\b -> vf-sha2-f256 b) (\b -> sf-sha2-f256 b) (\k m c s -> vy-sha2-f256 k m c s))
+  SlhShake128s -> Some (Rs (\a b c -> kg-shake-s128 a b c) (\k -> kb-shake-s128 k) (\k m c o -> sg-shake-s128 k m c o)
+    (\s -> sb-shake-s128 s) (\b -> vf-shake-s128 b) (\b -> sf-shake-s128 b) (\k m c s -> vy-shake-s128 k m c s))
+  SlhShake128f -> Some (Rs (\a b c -> kg-shake-f128 a b c) (\k -> kb-shake-f128 k) (\k m c o -> sg-shake-f128 k m c o)
+    (\s -> sb-shake-f128 s) (\b -> vf-shake-f128 b) (\b -> sf-shake-f128 b) (\k m c s -> vy-shake-f128 k m c s))
+  SlhShake192s -> Some (Rs (\a b c -> kg-shake-s192 a b c) (\k -> kb-shake-s192 k) (\k m c o -> sg-shake-s192 k m c o)
+    (\s -> sb-shake-s192 s) (\b -> vf-shake-s192 b) (\b -> sf-shake-s192 b) (\k m c s -> vy-shake-s192 k m c s))
+  SlhShake192f -> Some (Rs (\a b c -> kg-shake-f192 a b c) (\k -> kb-shake-f192 k) (\k m c o -> sg-shake-f192 k m c o)
+    (\s -> sb-shake-f192 s) (\b -> vf-shake-f192 b) (\b -> sf-shake-f192 b) (\k m c s -> vy-shake-f192 k m c s))
+  SlhShake256s -> Some (Rs (\a b c -> kg-shake-s256 a b c) (\k -> kb-shake-s256 k) (\k m c o -> sg-shake-s256 k m c o)
+    (\s -> sb-shake-s256 s) (\b -> vf-shake-s256 b) (\b -> sf-shake-s256 b) (\k m c s -> vy-shake-s256 k m c s))
+  SlhShake256f -> Some (Rs (\a b c -> kg-shake-f256 a b c) (\k -> kb-shake-f256 k) (\k m c o -> sg-shake-f256 k m c o)
+    (\s -> sb-shake-f256 s) (\b -> vf-shake-f256 b) (\b -> sf-shake-f256 b) (\k m c s -> vy-shake-f256 k m c s))
