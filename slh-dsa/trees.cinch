@@ -8,7 +8,7 @@
 -- indices are U64: the tree index is up to 64 bits (h - h/d for SLH-DSA-*-256f).
 
 import algebra/bits
-import data/bytes
+import data/bytes hiding (get-u8)
 import data/nat
 import slh-dsa/address
 import slh-dsa/hash

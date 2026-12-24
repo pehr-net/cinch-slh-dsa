@@ -3,7 +3,7 @@
 -- prints the names of those that fail.
 
 import algebra/bits
-import data/bytes
+import data/bytes hiding (get-u8)
 import data/result
 import slh-dsa/dsa
 import slh-dsa/util

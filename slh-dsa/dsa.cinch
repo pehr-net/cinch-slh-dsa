@@ -11,7 +11,7 @@
 -- error, so a caller cannot tell a wrong length from a wrong signature by the result.
 
 import algebra/bits
-import data/bytes
+import data/bytes hiding (get-u8)
 import data/result
 import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
 import slh-dsa/address
@@ -261,10 +261,10 @@ oid ph =
 -- | PH(M): SHAKE128 gives 256 bits, SHAKE256 512.
 prehash: SlhPreHash -> Bytes -> Bytes
 prehash ph m = case ph of
-  PhSha224 -> sha224-sum m; PhSha256 -> sha256/sum m; PhSha384 -> sha384-sum m; PhSha512 -> sha512/sum m
-  PhSha512t224 -> sha512t224-sum m; PhSha512t256 -> sha512t256-sum m
+  PhSha224 -> sha256/sha224-sum m; PhSha256 -> sha256/sum m; PhSha384 -> sha512/sha384-sum m; PhSha512 -> sha512/sum m
+  PhSha512t224 -> sha512/sha512t224-sum m; PhSha512t256 -> sha512/sha512t256-sum m
   PhSha3224 -> sha3/sum224 m; PhSha3256 -> sha3/sum256 m; PhSha3384 -> sha3/sum384 m; PhSha3512 -> sha3/sum512 m
-  PhShake128 -> shake128-sum m 32; PhShake256 -> shake256-sum m 64
+  PhShake128 -> sha3/shake128-sum m 32; PhShake256 -> sha3/shake256-sum m 64
 
 -- | The pre-hash interface's M' = 1 || len(ctx) || ctx || OID || PH(M) (Algorithm 23).
 prehash-message: SlhPreHash -> Bytes -> Bytes -> Result SlhError Bytes

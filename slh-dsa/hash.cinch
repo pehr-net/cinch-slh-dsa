@@ -9,7 +9,7 @@
 
 import algebra/bits
 import crypto/hmac as hmac
-import data/bytes
+import data/bytes hiding (get-u8)
 import slh-dsa/address
 import slh-dsa/params
 import slh-dsa/util
@@ -51,7 +51,7 @@ shake-tweak p pk-seed adrs tail =
     _ = copy-into buf 0 pk-seed
     _ = addr-put-full buf n adrs
     _ = copy-into buf (n + 32) tail
-  in shake256-sum buf (u64-of n)
+  in sha3/shake256-sum buf (u64-of n)
 
 -- | ADRSc || tail.
 compressed-with: Addr -> Bytes -> Bytes
@@ -98,7 +98,7 @@ hash-prf h adrs = case h of
 prf-msg: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes
 prf-msg p sk-prf opt-rand msg =
   let n = param-n p in
-  if param-shake p then shake256-sum (cat [sk-prf, opt-rand, msg]) (u64-of n)
+  if param-shake p then sha3/shake256-sum (cat [sk-prf, opt-rand, msg]) (u64-of n)
   else
     let alg = if n == 16 then hmac/Sha256 else hmac/Sha512 in
     slice (hmac/tag (hmac/key alg sk-prf) (cat [opt-rand, msg])) 0 n
@@ -107,7 +107,7 @@ prf-msg p sk-prf opt-rand msg =
 h-msg: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes
 h-msg p r pk-seed pk-root msg =
   let m = param-m p in
-  if param-shake p then shake256-sum (cat [r, pk-seed, pk-root, msg]) (u64-of m)
+  if param-shake p then sha3/shake256-sum (cat [r, pk-seed, pk-root, msg]) (u64-of m)
   else if param-n p == 16 then
     mgf1 False (cat [r, pk-seed, sha256/sum (cat [r, pk-seed, pk-root, msg])]) m
   else
