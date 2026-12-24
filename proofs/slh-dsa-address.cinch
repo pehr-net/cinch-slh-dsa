@@ -15,42 +15,34 @@ adrs-of a = case a of
   Addr l t y k w2 w3 -> Adrs (word l) (word 0) (word (wrapping-shr-u64 t 32)) (word t) (word y) (word k) (word w2) (word w3)
 
 proof zero-matches: adrs-of addr-zero == spec/zero
-zero-matches = refl
+zero-matches = by bv_decide
 
 proof for-tree-matches: (l: U64) -> (t: U64) -> adrs-of (addr-for-tree l t) == spec/set-tree-address (spec/set-layer-address spec/zero l) t
-for-tree-matches l t = refl
+for-tree-matches l t = by bv_decide
 
 proof with-type-matches: (a: Addr) -> (y: U64) -> adrs-of (with-type a y) == spec/set-type-and-clear (adrs-of a) y
-with-type-matches a y = case a of
-  Addr l t y0 k w2 w3 -> refl
+with-type-matches a y = by bv_decide
 
 proof set-kp-matches: (a: Addr) -> (v: U64) -> adrs-of (set-kp a v) == spec/set-key-pair-address (adrs-of a) v
-set-kp-matches a v = case a of
-  Addr l t y k w2 w3 -> refl
+set-kp-matches a v = by bv_decide
 
 proof set-chain-matches: (a: Addr) -> (v: U64) -> adrs-of (set-chain a v) == spec/set-chain-address (adrs-of a) v
-set-chain-matches a v = case a of
-  Addr l t y k w2 w3 -> refl
+set-chain-matches a v = by bv_decide
 
 proof set-height-matches: (a: Addr) -> (v: U64) -> adrs-of (set-height a v) == spec/set-tree-height (adrs-of a) v
-set-height-matches a v = case a of
-  Addr l t y k w2 w3 -> refl
+set-height-matches a v = by bv_decide
 
 proof set-hash-matches: (a: Addr) -> (v: U64) -> adrs-of (set-hash a v) == spec/set-hash-address (adrs-of a) v
-set-hash-matches a v = case a of
-  Addr l t y k w2 w3 -> refl
+set-hash-matches a v = by bv_decide
 
 proof set-index-matches: (a: Addr) -> (v: U64) -> adrs-of (set-index a v) == spec/set-tree-index (adrs-of a) v
-set-index-matches a v = case a of
-  Addr l t y k w2 w3 -> refl
+set-index-matches a v = by bv_decide
 
 proof get-kp-matches: (a: Addr) -> word (addr-kp a) == spec/get-key-pair-address (adrs-of a)
-get-kp-matches a = case a of
-  Addr l t y k w2 w3 -> refl
+get-kp-matches a = by bv_decide
 
 proof get-index-matches: (a: Addr) -> word (addr-index a) == spec/get-tree-index (adrs-of a)
-get-index-matches a = case a of
-  Addr l t y k w2 w3 -> refl
+get-index-matches a = by bv_decide
 
 -- | True when both encodings of `a` are the standard's.
 encodes: Addr -> Bool

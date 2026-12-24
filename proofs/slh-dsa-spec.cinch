@@ -13,17 +13,14 @@ import proofs/spec/verify as spec-verify
 
 -- Section 4.2: a change of type leaves the last twelve bytes zero.
 proof type-clears-key-pair: (a: Adrs) -> (y: U64) -> spec/get-key-pair-address (spec/set-type-and-clear a y) == word 0
-type-clears-key-pair a y = case a of
-  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> refl
+type-clears-key-pair a y = by bv_decide
 
 proof type-clears-index: (a: Adrs) -> (y: U64) -> spec/get-tree-index (spec/set-type-and-clear a y) == word 0
-type-clears-index a y = case a of
-  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> refl
+type-clears-index a y = by bv_decide
 
 -- Table 1: what a setter wrote is what its getter reads, whatever is set between them.
 proof key-pair-kept: (a: Adrs) -> (i: U64) -> (j: U64) -> (k: U64) -> spec/get-key-pair-address (spec/set-tree-index (spec/set-tree-height (spec/set-key-pair-address a i) j) k) == word i
-key-pair-kept a i j k = case a of
-  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> refl
+key-pair-kept a i j k = by bv_decide
 
 judge: List Bytes -> Result String Unit
 judge fs = case fs of

@@ -8,8 +8,7 @@ set-type-and-clear adrs y = case adrs of
   Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 (word y) (word 0) (word 0) w7
 
 proof type-clears-index: (a: Adrs) -> (y: U64) -> spec/get-tree-index (set-type-and-clear a y) == word 0
-type-clears-index a y = case a of
-  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> refl
+type-clears-index a y = by bv_decide
 
 main: [IO] Int
 main = 0

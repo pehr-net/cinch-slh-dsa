@@ -4,7 +4,8 @@
 -- Run, it makes a SHAKE-128f key and exits 0 when a signature one byte short is refused.
 import data/bytes as bytes
 import data/result (Result)
-import slh-dsa/dsa (SlhShake128f, slh-keygen, slh-public-key-of, slh-signature-size, slh-verify)
+import slh-dsa/dsa (slh-keygen, slh-public-key-of, slh-verify)
+import slh-dsa/params (SlhShake128f, slh-signature-size)
 
 main: [IO] Int
 main =

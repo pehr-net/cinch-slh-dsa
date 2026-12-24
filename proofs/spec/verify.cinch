@@ -12,7 +12,7 @@ import text/sha256 as sha256
 import text/sha3 as sha3
 import text/sha512 as sha512
 
-export Set, set-named, base-2b, verify-internal, verify
+export Set, set-named, base-pow2, verify-internal, verify
 
 -- | A row of Table 2: SHAKE or SHA-2, then n, h, d, h', a, k and m. lg_w is 4 in every row.
 data Set
@@ -76,14 +76,14 @@ shift-left: U64 -> Nat -> U64
 shift-left x b = if b == 0 then x else shift-left (wrapping-add-u64 x x) (b - 1)
 
 -- | base_2b (Algorithm 4). `total` keeps its low 64 bits; the standard asks for 32.
-base-2b: Bytes -> Nat -> Nat -> List U64
-base-2b x b out-len = base-2b-out x b out-len 0 0 0
+base-pow2: Bytes -> Nat -> Nat -> List U64
+base-pow2 x b out-len = base-digits x b out-len 0 0 0
 
 -- The loop of lines 4 to 12: `left` outputs to go. The inner loop's bytes are read together,
 -- as many as bring `bits` to b or past it: none, one or two, since b is at most 14.
 #[decreases(left)]
-base-2b-out: Bytes -> Nat -> Nat -> Nat -> Nat -> U64 -> List U64
-base-2b-out x b left i bits total =
+base-digits: Bytes -> Nat -> Nat -> Nat -> Nat -> U64 -> List U64
+base-digits x b left i bits total =
   if left == 0 then Nil
   else
     let
@@ -92,7 +92,7 @@ base-2b-out x b left i bits total =
       total2 = if reads == 2 then push total1 (at-index x (i + 1)) else total1
       have = bits + 8 * reads
       rest = if b <= have then have - b else 0
-    in Cons (mod-pow2 (shift-right total2 rest) b) (base-2b-out x b (left - 1) (i + reads) rest total2)
+    in Cons (mod-pow2 (shift-right total2 rest) b) (base-digits x b (left - 1) (i + reads) rest total2)
 
 push: U64 -> U64 -> U64
 push total v = wrapping-add-u64 (wrapping-shl-u64 total 8) v
@@ -198,9 +198,9 @@ wots-pk-from-sig: Set -> Bytes -> Bytes -> Bytes -> Adrs -> Bytes
 wots-pk-from-sig s sig m seed adrs = case s of
   Set shake n h d hp a k ml ->
     let
-      msg = base-2b m 4 (2 * n)
+      msg = base-pow2 m 4 (2 * n)
       csum = wrapping-shl-u64 (checksum msg 0) 4
-      digits = append msg (base-2b (two-bytes csum) 4 3)
+      digits = append msg (base-pow2 (two-bytes csum) 4 3)
       tmp = finish s seed adrs sig n 0 digits
       pk-adrs = set-key-pair-address (set-type-and-clear adrs 1) (u32-to-u64 (get-key-pair-address adrs))
     in t s seed pk-adrs (build/concat tmp)
@@ -279,7 +279,7 @@ fors-pk-from-sig: Set -> Bytes -> Bytes -> Bytes -> Adrs -> Bytes
 fors-pk-from-sig s sig md seed adrs = case s of
   Set shake n h d hp a k ml ->
     let
-      roots = fors-roots s seed adrs sig 0 (base-2b md a k)
+      roots = fors-roots s seed adrs sig 0 (base-pow2 md a k)
       pk-adrs = set-key-pair-address (set-type-and-clear adrs 4) (u32-to-u64 (get-key-pair-address adrs))
     in t s seed pk-adrs (build/concat roots)
 

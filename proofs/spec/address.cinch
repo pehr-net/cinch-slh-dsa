@@ -9,7 +9,7 @@
 import data/bytes as bytes
 import data/machine (wrapping-shr-u32, wrapping-shr-u64, wrapping-u32-to-u8, wrapping-u64-to-u32)
 
-export Adrs, zero, word
+export Adrs (..), zero, word
 export set-layer-address, set-tree-address, set-type-and-clear, set-key-pair-address
 export set-chain-address, set-tree-height, set-hash-address, set-tree-index
 export get-key-pair-address, get-tree-index

@@ -3,7 +3,7 @@
 -- Table 2 gives, or the build fails. Sizes and offsets are Nat, exact at any size. That the
 -- twelve sets meet the bounds the lemmas assume is computed when the program runs: it exits 0
 -- when every set does.
-import data/machine (bit-and-u64, bit-or-u64, lt-u64, wrapping-add-u64, wrapping-shl-u64, wrapping-shr-u64, wrapping-sub-u64)
+import data/machine (bit-and-u64, bit-or-u64, bit-xor-u64, le-u64, lt-u64, wrapping-add-u64, wrapping-shl-u64, wrapping-shr-u64, wrapping-sub-u64)
 import slh-dsa/params (SlhParams, param-a, param-d, param-hp, param-k, param-len, param-n, param-tree-bits, slh-all-params)
 
 -- | A node's right child in a tree (slh-dsa/trees, `xmss-node` and `fors-node`); its left is `i << 1`.
@@ -21,42 +21,110 @@ right-child-exact i h = by bv_decide
 proof right-child-fits: (i: U64) -> (h: lt-u64 i 2147483648 == True) -> lt-u64 (right-child i) 4294967296 == True
 right-child-fits i h = by bv_decide
 
--- | Leaf `idx` of FORS tree `t` among the k trees' leaves, for trees of height 14, the tallest.
-fors-leaf: U64 -> U64 -> U64
-fors-leaf t idx = bit-or-u64 (wrapping-shl-u64 t 14) idx
+-- Indexes below b have children below 2 b. A tree's root is index 0, below 1, so by this step the
+-- nodes z levels under it are below 2^z, whatever its height up to 32.
+proof children-bounded: (i: U64) -> (b: U64) -> (h: lt-u64 i b == True) -> (hb: le-u64 b 2147483648 == True) -> lt-u64 (right-child i) (wrapping-shl-u64 b 1) == True
+children-bounded i b h hb = by bv_decide
 
--- With at most 64 trees the index fits 32 bits, and tree and leaf are both read back from it.
-proof fors-leaf-fits: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 16384 == True) -> lt-u64 (fors-leaf t idx) 4294967296 == True
-fors-leaf-fits t idx ht hi = by bv_decide
+-- The way back up (slh-dsa/trees, `climb` and `auth-path`): an index below 2 b has its sibling below
+-- 2 b too, and its parent below b.
+proof sibling-bounded: (i: U64) -> (b: U64) -> (h: lt-u64 i (wrapping-shl-u64 b 1) == True) -> (hb: le-u64 b 2147483648 == True) -> lt-u64 (bit-xor-u64 i 1) (wrapping-shl-u64 b 1) == True
+sibling-bounded i b h hb = by bv_decide
 
-proof fors-leaf-tree: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 16384 == True) -> wrapping-shr-u64 (fors-leaf t idx) 14 == t
-fors-leaf-tree t idx ht hi = by bv_decide
+proof parent-bounded: (i: U64) -> (b: U64) -> (h: lt-u64 i (wrapping-shl-u64 b 1) == True) -> (hb: le-u64 b 2147483648 == True) -> lt-u64 (wrapping-shr-u64 i 1) b == True
+parent-bounded i b h hb = by bv_decide
+
+-- | Leaf `idx` of FORS tree `t`, among the leaves of trees of height `a`.
+fors-leaf: U64 -> U64 -> U32 -> U64
+fors-leaf t idx a = bit-or-u64 (wrapping-shl-u64 t a) idx
+
+-- For each height of Table 2 (6, 8, 9, 12 and 14) and at most 64 trees, the index fits 32 bits,
+-- the shifted tree number loses no bit, and its low bits, where the leaf goes, are zero, so `or`
+-- is their sum.
+proof fors-leaf-fits-six: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 64 == True) -> lt-u64 (fors-leaf t idx 6) 4294967296 == True
+fors-leaf-fits-six t idx ht hi = by bv_decide
+
+proof fors-tree-kept-six: (t: U64) -> (ht: lt-u64 t 64 == True) -> wrapping-shr-u64 (wrapping-shl-u64 t 6) 6 == t
+fors-tree-kept-six t ht = by bv_decide
+
+proof fors-tree-apart-six: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 6) 63 == 0
+fors-tree-apart-six t = by bv_decide
+
+proof fors-leaf-fits-eight: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 256 == True) -> lt-u64 (fors-leaf t idx 8) 4294967296 == True
+fors-leaf-fits-eight t idx ht hi = by bv_decide
+
+proof fors-tree-kept-eight: (t: U64) -> (ht: lt-u64 t 64 == True) -> wrapping-shr-u64 (wrapping-shl-u64 t 8) 8 == t
+fors-tree-kept-eight t ht = by bv_decide
+
+proof fors-tree-apart-eight: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 8) 255 == 0
+fors-tree-apart-eight t = by bv_decide
+
+proof fors-leaf-fits-nine: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 512 == True) -> lt-u64 (fors-leaf t idx 9) 4294967296 == True
+fors-leaf-fits-nine t idx ht hi = by bv_decide
+
+proof fors-tree-kept-nine: (t: U64) -> (ht: lt-u64 t 64 == True) -> wrapping-shr-u64 (wrapping-shl-u64 t 9) 9 == t
+fors-tree-kept-nine t ht = by bv_decide
+
+proof fors-tree-apart-nine: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 9) 511 == 0
+fors-tree-apart-nine t = by bv_decide
+
+proof fors-leaf-fits-twelve: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 4096 == True) -> lt-u64 (fors-leaf t idx 12) 4294967296 == True
+fors-leaf-fits-twelve t idx ht hi = by bv_decide
+
+proof fors-tree-kept-twelve: (t: U64) -> (ht: lt-u64 t 64 == True) -> wrapping-shr-u64 (wrapping-shl-u64 t 12) 12 == t
+fors-tree-kept-twelve t ht = by bv_decide
+
+proof fors-tree-apart-twelve: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 12) 4095 == 0
+fors-tree-apart-twelve t = by bv_decide
+
+proof fors-leaf-fits-fourteen: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 16384 == True) -> lt-u64 (fors-leaf t idx 14) 4294967296 == True
+fors-leaf-fits-fourteen t idx ht hi = by bv_decide
+
+proof fors-tree-kept-fourteen: (t: U64) -> (ht: lt-u64 t 64 == True) -> wrapping-shr-u64 (wrapping-shl-u64 t 14) 14 == t
+fors-tree-kept-fourteen t ht = by bv_decide
+
+proof fors-tree-apart-fourteen: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 14) 16383 == 0
+fors-tree-apart-fourteen t = by bv_decide
 
 -- | The low bits of `x` under a mask of `b` ones (slh-dsa/dsa, `tree-mask`; slh-dsa/trees, `low-mask`).
 low-bits: U64 -> U32 -> U64
 low-bits x b = bit-and-u64 x (wrapping-sub-u64 (wrapping-shl-u64 1 b) 1)
 
--- The leaf index is below 2^h' for each h' of Table 2: 3, 4, 8 and 9.
-proof leaf-below-3: (x: U64) -> lt-u64 (low-bits x 3) 8 == True
-leaf-below-3 x = by bv_decide
+-- The leaf index is below 2^h' for each h' of Table 2 (3, 4, 8 and 9), and the tree index below
+-- 2^(h - h') for 54, 56 and 63 bits; the 64-bit tree index is the word whole.
+proof index-below-three: (x: U64) -> lt-u64 (low-bits x 3) 8 == True
+index-below-three x = by bv_decide
 
-proof leaf-below-4: (x: U64) -> lt-u64 (low-bits x 4) 16 == True
-leaf-below-4 x = by bv_decide
+proof index-below-four: (x: U64) -> lt-u64 (low-bits x 4) 16 == True
+index-below-four x = by bv_decide
 
-proof leaf-below-8: (x: U64) -> lt-u64 (low-bits x 8) 256 == True
-leaf-below-8 x = by bv_decide
+proof index-below-eight: (x: U64) -> lt-u64 (low-bits x 8) 256 == True
+index-below-eight x = by bv_decide
 
-proof leaf-below-9: (x: U64) -> lt-u64 (low-bits x 9) 512 == True
-leaf-below-9 x = by bv_decide
+proof index-below-nine: (x: U64) -> lt-u64 (low-bits x 9) 512 == True
+index-below-nine x = by bv_decide
+
+proof index-below-fifty-four: (x: U64) -> lt-u64 (low-bits x 54) 18014398509481984 == True
+index-below-fifty-four x = by bv_decide
+
+proof index-below-fifty-six: (x: U64) -> lt-u64 (low-bits x 56) 72057594037927936 == True
+index-below-fifty-six x = by bv_decide
+
+proof index-below-sixty-three: (x: U64) -> lt-u64 (low-bits x 63) 9223372036854775808 == True
+index-below-sixty-three x = by bv_decide
 
 -- | What a nibble adds to the WOTS+ checksum (slh-dsa/trees, `nibbles-into`).
 digit-gap: U64 -> U64
 digit-gap d = wrapping-sub-u64 15 d
 
--- A nibble never takes 15 - d below zero, and 64 of them, 960 at most, fit the checksum's
--- three nibbles.
+-- A nibble never takes 15 - d below zero.
 proof digit-gap-small: (d: U64) -> (h: lt-u64 d 16 == True) -> lt-u64 (digit-gap d) 16 == True
 digit-gap-small d h = by bv_decide
+
+-- One digit raises a checksum of at most m to at most m + 15. From 0, the 2 n digits of a message
+-- (64 at most) so leave it at 960 at most, which fits the checksum's three nibbles.
+proof checksum-step: (c: U64) -> (d: U64) -> (m: U64) -> (hc: le-u64 c m == True) -> (hd: lt-u64 d 16 == True) -> (hm: le-u64 m 945 == True) -> le-u64 (wrapping-add-u64 c (digit-gap d)) (wrapping-add-u64 m 15) == True
+checksum-step c d m hc hd hm = by bv_decide
 
 -- | A checksum put together again from the three nibbles `wots-digits` writes.
 three-nibbles: U64 -> U64
