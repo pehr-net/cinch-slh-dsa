@@ -104,7 +104,7 @@
    "false": "proofs/false/slh-dsa-bounds"
   },
   "crypto/terminates": {
-   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. There is no rejection sampling",
+   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. There is no rejection sampling. The standard library's hashes are outside the claim: text/sha3 declares its squeeze loop as diverging",
    "check": "proofs/slh-dsa-check.cinch",
    "proved": [
     "slh-dsa/util.cinch",
