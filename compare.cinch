@@ -30,7 +30,7 @@ import bench/rust
 import data/bytes hiding (get-u8)
 import data/option hiding (from-list)
 import data/result hiding (from, map)
-import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
+import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)
 import route/held
 import route/py (py-item)
 import slh-dsa/dsa

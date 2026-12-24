@@ -11,11 +11,11 @@ import data/bytes hiding (get-u8)
 import data/nat
 import data/option hiding (from-list)
 import data/result hiding (from, map)
-import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
+import data/string hiding (compare, find-byte-from, find-substring-from, from-i64, from-int, get-u8-at, load-le64-at, load-u128-at, slice)
 import effect/process
 import slh-dsa/dsa
 import slh-dsa/util
-import text/hex
+import text/hex hiding (Error)
 import text/show (nat-to-string)
 
 export run-conformance

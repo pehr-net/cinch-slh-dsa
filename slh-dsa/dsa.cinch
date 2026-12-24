@@ -13,7 +13,7 @@
 import algebra/bits
 import data/bytes hiding (get-u8)
 import data/result
-import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
+import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)
 import slh-dsa/address
 import slh-dsa/hash
 import slh-dsa/params
