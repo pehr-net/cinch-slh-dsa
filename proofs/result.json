@@ -1,0 +1,316 @@
+{
+ "date": "2026-12-24T17:50:02-0600",
+ "port_commit": "bbd56131a-dirty",
+ "machine": "cinchb",
+ "opt": 2,
+ "compiler": {
+  "name": "Cinch Stage 3",
+  "upstream_rev": "dd48b48474aad47897522d8d913bd199ddaefb62",
+  "upstream_date": "2026-12-24",
+  "patches": [],
+  "tree_diff_sha256": null,
+  "stage3_sha256": "34daddd195625ed613a2c95cbb310ffd1e82a20e470bc2080ffb42f0abe835b3",
+  "driver_sha256": "e0c6a619f9597c76fcfa28d2a11e910ae8a1117cac18b691be8d116ee14ed50c",
+  "driver_key": "b70a627fa3773d2a",
+  "target": "x86_64-pc-linux-gnu",
+  "llvm": "Ubuntu clang version 21.1.8 (6ubuntu1)",
+  "os": "Ubuntu 26.04.1 LTS"
+ },
+ "claims": {
+  "effects/pure-core": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. A store into a Bytes, the caller's included, shows in no type, so this says nothing of it",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "foreign": null,
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "3f042d1e127b31155f4ea344dd5aaf5c69f9bd96",
+    "proofs/false/effects-ambient/clock-read.cinch": "98ad38da2ec7a010a3b971f7f60c565ca947306d",
+    "proofs/false/effects-ambient/clock-read/util.cinch": "fa2af10fac1e6558f5fed3b15190836e1df65757",
+    "proofs/false/effects-ambient/file-read.cinch": "114323e40aa4dfdb5b67625fa659ed26a99153ab",
+    "proofs/false/effects-ambient/file-read/util.cinch": "232a1ab894b33809ca220a96b07f53b5b7aa4c0d",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f",
+    "slh-dsa/dsa.cinch": "8c9ad717537e4bf7b8965c91263ebc1ee092f1eb",
+    "slh-dsa/hash.cinch": "069370bd058ede6424a3a175440a25cfac7ae36f",
+    "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
+    "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
+    "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
+    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
+   },
+   "false": {
+    "proofs/false/effects-ambient/clock-read.cinch": "refused",
+    "proofs/false/effects-ambient/file-read.cinch": "refused"
+   }
+  },
+  "effects/capability-only": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util does input or output, so none reaches a network, file, clock, environment or random source without a capability: the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. Assumed: no standard library function does input or output under a pure type",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "foreign": null,
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "3f042d1e127b31155f4ea344dd5aaf5c69f9bd96",
+    "proofs/false/effects-ambient/clock-read.cinch": "98ad38da2ec7a010a3b971f7f60c565ca947306d",
+    "proofs/false/effects-ambient/clock-read/util.cinch": "fa2af10fac1e6558f5fed3b15190836e1df65757",
+    "proofs/false/effects-ambient/file-read.cinch": "114323e40aa4dfdb5b67625fa659ed26a99153ab",
+    "proofs/false/effects-ambient/file-read/util.cinch": "232a1ab894b33809ca220a96b07f53b5b7aa4c0d",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f",
+    "slh-dsa/dsa.cinch": "8c9ad717537e4bf7b8965c91263ebc1ee092f1eb",
+    "slh-dsa/hash.cinch": "069370bd058ede6424a3a175440a25cfac7ae36f",
+    "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
+    "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
+    "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
+    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
+   },
+   "false": {
+    "proofs/false/effects-ambient/clock-read.cinch": "refused",
+    "proofs/false/effects-ambient/file-read.cinch": "refused"
+   }
+  },
+  "effects/foreign-listed": {
+   "claim": "slh-dsa/dsa, address, hash, params, trees and util reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "foreign": [],
+   "trusts": null,
+   "outcome": "proved",
+   "reasons": [],
+   "files": {
+    "main.cinch": "3f042d1e127b31155f4ea344dd5aaf5c69f9bd96",
+    "proofs/false/effects-foreign/libc-import.cinch": "b84917cbe027ae3fefd59c529ab57c80134087e9",
+    "proofs/false/effects-foreign/libc-import/util.cinch": "10b5d5336a5a8fd677b2240ee114b48415387221",
+    "proofs/false/effects-foreign/libc-uses.cinch": "8decb289a04902c157b333ee61e40afb7bddf4b6",
+    "proofs/false/effects-foreign/libc-uses/util.cinch": "8dcebba9359f531b8df6a9daa6f8eb9d2f45d1a8",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f",
+    "slh-dsa/dsa.cinch": "8c9ad717537e4bf7b8965c91263ebc1ee092f1eb",
+    "slh-dsa/hash.cinch": "069370bd058ede6424a3a175440a25cfac7ae36f",
+    "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
+    "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
+    "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
+    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
+   },
+   "false": {
+    "proofs/false/effects-foreign/libc-import.cinch": "refused",
+    "proofs/false/effects-foreign/libc-uses.cinch": "refused"
+   }
+  },
+  "crypto/bounds-no-fault": {
+   "claim": "every byte read, write and copy in slh-dsa/* is in bounds, and no trap is reachable from any input: each access and copy carries its bound as a data/bytes precondition, every Nat subtraction and conversion its evidence, each discharged by the guard at its site; divisors are constants and shifts total. The standard library's hashes, and running out of memory, are outside the claim. A guard that fails gives zeros or skips the write, so this says nothing of the output being right",
+   "check": "proofs/slh-dsa-check.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/false/slh-dsa-bounds/auth-shift.cinch": "95f4e121534b600b3066d1e198b998e3a1192cd1",
+    "proofs/false/slh-dsa-bounds/bit-in-byte.cinch": "f16aa01da140ff592575311d8e8cd61f3f1309c7",
+    "proofs/false/slh-dsa-bounds/block-copy.cinch": "7f49f767d85526515f1787020fbbb0f307d4c0b5",
+    "proofs/false/slh-dsa-bounds/byte-read.cinch": "3e284cff9467addc309d4d0d73c5a7f1cb97cc3e",
+    "proofs/false/slh-dsa-bounds/byte-write.cinch": "ba5e4689b535b1def5087f90cfe4f04052153359",
+    "proofs/false/slh-dsa-bounds/chain-steps.cinch": "69c3009fe02240de42a9d8443a3550aa387fc54f",
+    "proofs/false/slh-dsa-bounds/nat-to-word.cinch": "45d92f588efb9af39e5fb5446cc84246ceacbb3e",
+    "proofs/false/slh-dsa-bounds/slice-end.cinch": "2c5d47297b4f7ad9e888a015b6665d5254368400",
+    "proofs/false/slh-dsa-bounds/slice-reversed.cinch": "77f05b21e5eec3510fcc92d1c46e252af155706e",
+    "proofs/false/slh-dsa-bounds/word-to-nat.cinch": "3b9a8d30f3757908b8f6d0920c9224b2133c0967",
+    "proofs/slh-dsa-check.cinch": "70836546be5b962ef64054ac83c0efa4c5293a96",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f",
+    "slh-dsa/dsa.cinch": "8c9ad717537e4bf7b8965c91263ebc1ee092f1eb",
+    "slh-dsa/hash.cinch": "069370bd058ede6424a3a175440a25cfac7ae36f",
+    "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
+    "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
+    "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff"
+   },
+   "false": {
+    "proofs/false/slh-dsa-bounds/auth-shift.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/bit-in-byte.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/block-copy.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/byte-read.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/byte-write.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/chain-steps.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/nat-to-word.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/slice-end.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/slice-reversed.cinch": "refused",
+    "proofs/false/slh-dsa-bounds/word-to-nat.cinch": "refused"
+   },
+   "assumed": [
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+   ]
+  },
+  "crypto/terminates": {
+   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. Fifteen loops count a Nat down to 0 and two recurse on a tree's height, so the false programs break each of the two shapes, not each loop. There is no rejection sampling. The standard library's hashes are outside the claim: text/sha3 declares its squeeze loop as diverging, which Cinch does not carry to a caller's type",
+   "check": "proofs/slh-dsa-check.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/false/slh-dsa-terminates/chain-steps.cinch": "2e14022169f2705a228ce8e1c189e8074088a274",
+    "proofs/false/slh-dsa-terminates/loop-counter.cinch": "e1d0414ac0edd8cf0aa84072de526d53508a74b9",
+    "proofs/false/slh-dsa-terminates/mask-blocks.cinch": "fb09f249f11b6b32c6fd7d3093d4e1089d013df4",
+    "proofs/false/slh-dsa-terminates/tree-height.cinch": "8afcb96938468ba169edcd8d9fe5c54dda263fc6",
+    "proofs/slh-dsa-check.cinch": "70836546be5b962ef64054ac83c0efa4c5293a96",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f",
+    "slh-dsa/dsa.cinch": "8c9ad717537e4bf7b8965c91263ebc1ee092f1eb",
+    "slh-dsa/hash.cinch": "069370bd058ede6424a3a175440a25cfac7ae36f",
+    "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
+    "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
+    "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff"
+   },
+   "false": {
+    "proofs/false/slh-dsa-terminates/chain-steps.cinch": "refused",
+    "proofs/false/slh-dsa-terminates/loop-counter.cinch": "refused",
+    "proofs/false/slh-dsa-terminates/mask-blocks.cinch": "refused",
+    "proofs/false/slh-dsa-terminates/tree-height.cinch": "refused"
+   },
+   "assumed": [
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+   ]
+  },
+  "crypto/arithmetic-range": {
+   "claim": "the U64 arithmetic that makes addresses and indexes loses no bit: a tree node's children, sibling and parent, each step bounded so that it carries from level to level; a FORS leaf's index, for all five heights of Table 2; the leaf and tree index masks, for every width; the WOTS+ digit gap, the checksum's step by digit and its three nibbles; and a chain's hash address. Each is a lemma restating the expression in slh-dsa/trees or slh-dsa/dsa, whose functions are not exported. Sizes and offsets are Nat, exact at any size",
+   "check": "proofs/slh-dsa-arithmetic.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/false/slh-dsa-arithmetic/checksum-step.cinch": "710eba108f8be700fb45163cc7c5c922ed57961a",
+    "proofs/false/slh-dsa-arithmetic/checksum.cinch": "d6ac01197b9b6e4e7a9b9aaa205b60b646f62753",
+    "proofs/false/slh-dsa-arithmetic/child-index.cinch": "669d53227809159edcd1293fc21aedff496d6fe6",
+    "proofs/false/slh-dsa-arithmetic/digit-gap.cinch": "172f83f5525395e5243cc41c2438736444144ad7",
+    "proofs/false/slh-dsa-arithmetic/fors-leaf.cinch": "24abedc6ee928acdce4ce6b3dff1ab1a7c046d7f",
+    "proofs/false/slh-dsa-arithmetic/leaf-mask.cinch": "fdd30453e443374343118fec89de63e8675733da",
+    "proofs/false/slh-dsa-arithmetic/parent.cinch": "43de990fea85fc329d9c67d1eee3475201aaa97c",
+    "proofs/slh-dsa-arithmetic.cinch": "d84e6b362618ad4a1c3f206c1bcc2844bb1d7ebf"
+   },
+   "false": {
+    "proofs/false/slh-dsa-arithmetic/checksum-step.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/checksum.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/child-index.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/digit-gap.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/fors-leaf.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/leaf-mask.cinch": "refused",
+    "proofs/false/slh-dsa-arithmetic/parent.cinch": "refused"
+   },
+   "assumed": []
+  },
+  "crypto/matches-standard": {
+   "claim": "slh-dsa/address's functions equal FIPS 205's address member functions, for every address and argument: the zero address, layer and tree, setTypeAndClear, the five field setters and both getters, against a specification transcribed from sections 4.2, 4.3 and Table 1 that imports nothing of the port. A getter is compared on the field's four bytes",
+   "check": "proofs/slh-dsa-address.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/false/slh-dsa-address/hash-word.cinch": "474cbf97d0ea3a331455feaa1b5065fce0545d79",
+    "proofs/false/slh-dsa-address/layer-tree.cinch": "180e760a53ff47fb01cd319c481f9a8f26f36399",
+    "proofs/false/slh-dsa-address/type-clears.cinch": "4947b992510e641b17fa42fc007f549fbc5224ed",
+    "proofs/slh-dsa-address.cinch": "7f04e8127aa6817a82cf16168a531ab339f3c923",
+    "proofs/spec/address.cinch": "99c1f8391f4abc778ebfc8c9380fb2b14e659e0e",
+    "slh-dsa/address.cinch": "fb0ff5a598162f393686a0a8c3673f9b393f635f"
+   },
+   "false": {
+    "proofs/false/slh-dsa-address/hash-word.cinch": "refused",
+    "proofs/false/slh-dsa-address/layer-tree.cinch": "refused",
+    "proofs/false/slh-dsa-address/type-clears.cinch": "refused"
+   },
+   "assumed": []
+  },
+  "crypto/spec-passes-kat": {
+   "claim": "the specification's address keeps what FIPS 205 says of it: a change of type clears the last twelve bytes, and a key pair address set is the one read back",
+   "check": "proofs/slh-dsa-spec.cinch",
+   "built": true,
+   "obligations": null,
+   "files": {
+    "proofs/false/slh-dsa-spec/height-over-key-pair.cinch": "b3cb0b1fd806e932aa88907575b901c1c74697d5",
+    "proofs/false/slh-dsa-spec/type-keeps-index.cinch": "d817ac40bb778136d1af52f26e2e2047f3bebaa9",
+    "proofs/slh-dsa-spec.cinch": "8bfc26ecaa4b52a54fef6c3c15104ff7c6fac262",
+    "proofs/spec/address.cinch": "99c1f8391f4abc778ebfc8c9380fb2b14e659e0e"
+   },
+   "false": {
+    "proofs/false/slh-dsa-spec/height-over-key-pair.cinch": "refused",
+    "proofs/false/slh-dsa-spec/type-keeps-index.cinch": "refused"
+   },
+   "assumed": [
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
+    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
+    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+   ]
+  }
+ }
+}

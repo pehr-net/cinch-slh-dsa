@@ -157,7 +157,7 @@ specification transcribed from FIPS 205 that imports nothing of the port, and `p
 the last run. Three things to know before relying on them:
 
 - a1. Bounds and termination are proved of the port's own modules. The standard library's hashes
-  are outside both.
+  are outside both, and its SHA-3 is hand-written assembly that nothing proves.
 - a2. Equality with the standard is proved for the address alone. The rest of the port, and the
   specification's own verifier, are tested on ACVP's vectors (`conformance`, step `spec-kat`).
 - a3. No claim covers secrets: constant time is not reviewed, and the seeds and signing randomness
