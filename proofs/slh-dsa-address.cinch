@@ -1,0 +1,76 @@
+-- | The check of crypto/matches-standard for the address (port.json "proofs"): slh-dsa/address's
+-- constants, setters and getters, each proved equal to FIPS 205's (proofs/spec/address) for every
+-- address and argument, or the build fails. Run, it compares the two encodings of both sides on
+-- addresses of every type and exits 0 when all agree.
+import data/bytes as bytes
+import data/machine (wrapping-shr-u64)
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+import slh-dsa/address (Addr, addr-for-tree, addr-index, addr-kp, addr-put-compressed, addr-put-full, addr-zero, set-chain, set-hash, set-height, set-index, set-kp, with-type)
+
+-- | The standard's ADRS a port's address stands for: the port keeps whole numbers, and each
+-- field is cut to its bytes here.
+adrs-of: Addr -> Adrs
+adrs-of a = case a of
+  Addr l t y k w2 w3 -> Adrs (word l) (word 0) (word (wrapping-shr-u64 t 32)) (word t) (word y) (word k) (word w2) (word w3)
+
+proof zero-matches: adrs-of addr-zero == spec/zero
+zero-matches = refl
+
+proof for-tree-matches: (l: U64) -> (t: U64) -> adrs-of (addr-for-tree l t) == spec/set-tree-address (spec/set-layer-address spec/zero l) t
+for-tree-matches l t = refl
+
+proof with-type-matches: (a: Addr) -> (y: U64) -> adrs-of (with-type a y) == spec/set-type-and-clear (adrs-of a) y
+with-type-matches a y = case a of
+  Addr l t y0 k w2 w3 -> refl
+
+proof set-kp-matches: (a: Addr) -> (v: U64) -> adrs-of (set-kp a v) == spec/set-key-pair-address (adrs-of a) v
+set-kp-matches a v = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof set-chain-matches: (a: Addr) -> (v: U64) -> adrs-of (set-chain a v) == spec/set-chain-address (adrs-of a) v
+set-chain-matches a v = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof set-height-matches: (a: Addr) -> (v: U64) -> adrs-of (set-height a v) == spec/set-tree-height (adrs-of a) v
+set-height-matches a v = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof set-hash-matches: (a: Addr) -> (v: U64) -> adrs-of (set-hash a v) == spec/set-hash-address (adrs-of a) v
+set-hash-matches a v = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof set-index-matches: (a: Addr) -> (v: U64) -> adrs-of (set-index a v) == spec/set-tree-index (adrs-of a) v
+set-index-matches a v = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof get-kp-matches: (a: Addr) -> word (addr-kp a) == spec/get-key-pair-address (adrs-of a)
+get-kp-matches a = case a of
+  Addr l t y k w2 w3 -> refl
+
+proof get-index-matches: (a: Addr) -> word (addr-index a) == spec/get-tree-index (adrs-of a)
+get-index-matches a = case a of
+  Addr l t y k w2 w3 -> refl
+
+-- | True when both encodings of `a` are the standard's.
+encodes: Addr -> Bool
+encodes a =
+  let
+    b32 = bytes/new 32
+    _ = addr-put-full b32 0 a
+    b22 = bytes/new 22
+    _ = addr-put-compressed b22 0 a
+  in b32 == spec/full (adrs-of a) && b22 == spec/compressed (adrs-of a)
+
+-- | Types y to 6, every field's bytes distinct so that none can stand in for another.
+#[decreases(left)]
+all-types: U64 -> Nat -> Bool
+all-types y left =
+  if left == 0 then True
+  else
+    encodes (Addr 17 1311768467463790320 y 2712847316 3735928559 305419896)
+      && encodes (set-kp (with-type (addr-for-tree 21 18446744073709551615) y) 511)
+      && all-types (wrapping-add-u64 y 1) (left - 1)
+
+main: [IO] Int
+main = if encodes addr-zero && all-types 0 7 then 0 else 1

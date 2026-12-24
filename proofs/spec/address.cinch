@@ -1,0 +1,98 @@
+-- | FIPS 205's address, ADRS, transcribed from the standard (August 2024): section 4.2's layout,
+-- Table 1's member functions, and section 11.2's compressed form. A specification: it imports
+-- nothing of slh-dsa/, and is written to be read beside the text, not to be fast.
+--
+-- The standard keeps ADRS as 32 bytes and every member function replaces whole 4-byte words,
+-- big-endian, so ADRS is written here as those eight words: word i is ADRS[4 i : 4 i + 4], and
+-- toByte(x, 4) is x's low 32 bits.
+
+import data/bytes as bytes
+import data/machine (wrapping-shr-u32, wrapping-shr-u64, wrapping-u32-to-u8, wrapping-u64-to-u32)
+
+export Adrs, zero, word
+export set-layer-address, set-tree-address, set-type-and-clear, set-key-pair-address
+export set-chain-address, set-tree-height, set-hash-address, set-tree-index
+export get-key-pair-address, get-tree-index
+export full, compressed
+
+-- | Layer; tree (three words); type; and the three words the type gives a meaning.
+data Adrs
+  | Adrs: U32 -> U32 -> U32 -> U32 -> U32 -> U32 -> U32 -> U32 -> Adrs
+
+-- | toByte(x, 4), as a word.
+word: U64 -> U32
+word x = wrapping-u64-to-u32 x
+
+-- | toByte(0, 32).
+zero: Adrs
+zero = Adrs (word 0) (word 0) (word 0) (word 0) (word 0) (word 0) (word 0) (word 0)
+
+-- | toByte(l, 4) || ADRS[4 : 32].
+set-layer-address: Adrs -> U64 -> Adrs
+set-layer-address adrs l = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs (word l) w1 w2 w3 w4 w5 w6 w7
+
+-- | ADRS[0 : 4] || toByte(t, 12) || ADRS[16 : 32]. A tree index has at most 64 bits, so the
+-- first of the three words is zero.
+set-tree-address: Adrs -> U64 -> Adrs
+set-tree-address adrs t = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 (word 0) (word (wrapping-shr-u64 t 32)) (word t) w4 w5 w6 w7
+
+-- | ADRS[0 : 16] || toByte(Y, 4) || toByte(0, 12).
+set-type-and-clear: Adrs -> U64 -> Adrs
+set-type-and-clear adrs y = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 (word y) (word 0) (word 0) (word 0)
+
+-- | ADRS[0 : 20] || toByte(i, 4) || ADRS[24 : 32].
+set-key-pair-address: Adrs -> U64 -> Adrs
+set-key-pair-address adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 (word i) w6 w7
+
+-- | ADRS[0 : 24] || toByte(i, 4) || ADRS[28 : 32].
+set-chain-address: Adrs -> U64 -> Adrs
+set-chain-address adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 w5 (word i) w7
+
+-- | The same bytes as the chain address.
+set-tree-height: Adrs -> U64 -> Adrs
+set-tree-height adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 w5 (word i) w7
+
+-- | ADRS[0 : 28] || toByte(i, 4).
+set-hash-address: Adrs -> U64 -> Adrs
+set-hash-address adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 w5 w6 (word i)
+
+-- | The same bytes as the hash address.
+set-tree-index: Adrs -> U64 -> Adrs
+set-tree-index adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 w5 w6 (word i)
+
+-- | toInt(ADRS[20 : 24], 4).
+get-key-pair-address: Adrs -> U32
+get-key-pair-address adrs = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> w5
+
+-- | toInt(ADRS[28 : 32], 4).
+get-tree-index: Adrs -> U32
+get-tree-index adrs = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> w7
+
+-- | The byte of a word that starts j bits up.
+byte: U32 -> U32 -> InRange 0 255 Nat
+byte w j = u8-to-nat (wrapping-u32-to-u8 (wrapping-shr-u32 w j))
+
+four: U32 -> List (InRange 0 255 Nat) -> List (InRange 0 255 Nat)
+four w rest = Cons (byte w 24) (Cons (byte w 16) (Cons (byte w 8) (Cons (byte w 0) rest)))
+
+-- | The 32 bytes of ADRS.
+full: Adrs -> Bytes
+full adrs = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 ->
+    bytes/from-list (four w0 (four w1 (four w2 (four w3 (four w4 (four w5 (four w6 (four w7 Nil))))))))
+
+-- | The 22 bytes of ADRSc: ADRS[3] || ADRS[8 : 16] || ADRS[19] || ADRS[20 : 32].
+compressed: Adrs -> Bytes
+compressed adrs = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 ->
+    bytes/from-list (Cons (byte w0 0) (four w2 (four w3 (Cons (byte w4 0) (four w5 (four w6 (four w7 Nil)))))))

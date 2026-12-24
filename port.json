@@ -58,6 +58,11 @@
    "sandbox": "build",
    "script": "steps/conformance.sh"
   },
+  "spec-kat": {
+   "help": "ACVP's sigVer vectors, internal and pure, judged by the specification alone (proofs/spec), on a Stage 3 build; argument: a regular expression selecting lines; reads PORT_SRC/acvp",
+   "sandbox": "build",
+   "script": "steps/spec-kat.sh"
+  },
   "crosscheck": {
    "help": "round trips with RustCrypto's slh-dsa and pqcrypto through the crates and pypi routes, on Stage 3; reads PORT_SRC's wheel",
    "sandbox": "build",
@@ -127,10 +132,25 @@
    "false": "proofs/false/slh-dsa-arithmetic"
   },
   "crypto/matches-standard": {
-   "excluded": "no spec of FIPS 205 written in Cinch apart from the code; agreement rests on ACVP's vectors, 2376 of 2376, and round trips with two other implementations"
+   "claim": "slh-dsa/address's functions equal FIPS 205's address member functions, for every address and argument: the zero address, layer and tree, setTypeAndClear, the five field setters and both getters, against a specification transcribed from sections 4.2, 4.3 and Table 1 that imports nothing of the port. A getter is compared on the field's four bytes",
+   "status": "partial",
+   "tested": "the two byte encodings (32 bytes, and the compressed 22 of section 11.2), by the check program when run, on addresses of all seven types, and by ACVP's vectors; everything of the port besides the address, by ACVP's vectors alone (2376 of 2376)",
+   "check": "proofs/slh-dsa-address.cinch",
+   "proved": [
+    "slh-dsa/address.cinch",
+    "proofs/spec/address.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-address"
   },
   "crypto/spec-passes-kat": {
-   "excluded": "no separate spec to run; the code itself passes ACVP's vectors"
+   "claim": "the specification's address keeps what FIPS 205 says of it: a change of type clears the last twelve bytes, and a key pair address set is the one read back",
+   "status": "partial",
+   "tested": "the known answers: the specification's own verifier (proofs/spec/verify, Algorithms 4, 5, 8, 11, 13, 17, 20 and 24) judges ACVP's internal and pure sigVer vectors (step spec-kat). Key generation, signing and the pre-hash interface are not specified",
+   "check": "proofs/slh-dsa-spec.cinch",
+   "proved": [
+    "proofs/spec/address.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-spec"
   },
   "crypto/secret-independence": {
    "excluded": "nothing in Cinch has checked it here and the constant-time review has not started, so signing is for testing only"
