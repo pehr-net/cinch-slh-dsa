@@ -3,10 +3,10 @@
 
 import data/bytes
 import data/core
-import data/option
+import data/option hiding (from-list)
 import data/path (path/from-string)
-import data/result
-import data/string
+import data/result hiding (from, map)
+import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
 import effect/file
 
 export slurp

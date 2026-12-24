@@ -13,14 +13,15 @@
 import algebra/bits
 import data/bytes
 import data/result
+import data/string hiding (find-byte-from, find-substring-from, load-u128-at)
 import slh-dsa/address
 import slh-dsa/hash
 import slh-dsa/params
 import slh-dsa/trees
 import slh-dsa/util
-import text/sha256
-import text/sha3
-import text/sha512
+import text/sha256 as sha256
+import text/sha3 as sha3
+import text/sha512 as sha512
 
 export module slh-dsa/params
 export SlhError, SlhInvalidSeedSize, SlhInvalidPrivateKey, SlhInvalidPublicKey, SlhInvalidRandomnessSize, SlhContextTooLong, slh-error-message

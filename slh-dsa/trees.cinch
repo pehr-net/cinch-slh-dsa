@@ -9,6 +9,7 @@
 
 import algebra/bits
 import data/bytes
+import data/nat
 import slh-dsa/address
 import slh-dsa/hash
 import slh-dsa/params

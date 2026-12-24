@@ -5,6 +5,7 @@
 
 import algebra/bits
 import data/bytes
+import data/nat
 import data/bytes/build
 import text/binary
 
