@@ -37,7 +37,7 @@ review. A resumed port starts from this section.
 
 - a1. The stdlib has no SLH-DSA (nor SPHINCS+).
 - a2. SHA-2 is there: `text/sha256` (SHA-224 and 256, persistent states, save and load,
-  `sha256-sum-after-block`, SHA-NI and ARM paths) and `text/sha512` (384, 512, 512/224,
+  `sha256/sum-after-block`, SHA-NI and ARM paths) and `text/sha512` (384, 512, 512/224,
   512/256). `crypto/hmac` has HMAC-SHA-256 and HMAC-SHA-512. MGF1 is not there; it is a few
   lines in `slh-dsa/hash.cinch`.
 - a3. SHA-3 and SHAKE are there: `text/sha3` has SHA3-224 to 512, SHAKE128 and 256, cSHAKE,

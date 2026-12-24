@@ -49,11 +49,11 @@ data SlhError
 
 slh-error-message: SlhError -> String
 slh-error-message e = case e of
-  SlhInvalidSeedSize n -> string-concat "slh-dsa: invalid seed length " (nat-to-string n)
+  SlhInvalidSeedSize n -> string/concat "slh-dsa: invalid seed length " (nat-to-string n)
   SlhInvalidPrivateKey -> "slh-dsa: invalid private key"
   SlhInvalidPublicKey -> "slh-dsa: invalid public key"
-  SlhInvalidRandomnessSize n -> string-concat "slh-dsa: invalid randomness length " (nat-to-string n)
-  SlhContextTooLong n -> string-concat "slh-dsa: context string too long: " (nat-to-string n)
+  SlhInvalidRandomnessSize n -> string/concat "slh-dsa: invalid randomness length " (nat-to-string n)
+  SlhContextTooLong n -> string/concat "slh-dsa: context string too long: " (nat-to-string n)
 
 -- | A private key: its set and its 4n-byte encoding.
 data SlhPrivateKey
@@ -67,22 +67,22 @@ data SlhPublicKey
 -- further check; a key whose PK.root does not match its seeds signs what no one verifies.
 slh-private-key: SlhParams -> Bytes -> Result SlhError SlhPrivateKey
 slh-private-key p b =
-  if bytes-len b == slh-private-key-size p then Ok (SlhPrivateKey p (slice b 0 (bytes-len b)))
+  if bytes/len b == slh-private-key-size p then Ok (SlhPrivateKey p (slice b 0 (bytes/len b)))
   else Err SlhInvalidPrivateKey
 
 -- | A public key from its encoding, refused unless it is 2n bytes.
 slh-public-key: SlhParams -> Bytes -> Result SlhError SlhPublicKey
 slh-public-key p b =
-  if bytes-len b == slh-public-key-size p then Ok (SlhPublicKey p (slice b 0 (bytes-len b)))
+  if bytes/len b == slh-public-key-size p then Ok (SlhPublicKey p (slice b 0 (bytes/len b)))
   else Err SlhInvalidPublicKey
 
 -- | A fresh copy of the private key's encoding.
 slh-private-key-bytes: SlhPrivateKey -> Bytes
-slh-private-key-bytes sk = case sk of SlhPrivateKey p b -> slice b 0 (bytes-len b)
+slh-private-key-bytes sk = case sk of SlhPrivateKey p b -> slice b 0 (bytes/len b)
 
 -- | A fresh copy of the public key's encoding.
 slh-public-key-bytes: SlhPublicKey -> Bytes
-slh-public-key-bytes pk = case pk of SlhPublicKey p b -> slice b 0 (bytes-len b)
+slh-public-key-bytes pk = case pk of SlhPublicKey p b -> slice b 0 (bytes/len b)
 
 slh-private-key-params: SlhPrivateKey -> SlhParams
 slh-private-key-params sk = case sk of SlhPrivateKey p b -> p
@@ -99,9 +99,9 @@ slh-public-key-of sk = case sk of
 slh-keygen-internal: SlhParams -> Bytes -> Bytes -> Bytes -> Result SlhError SlhPrivateKey
 slh-keygen-internal p sk-seed sk-prf pk-seed =
   let n = param-n p in
-  if not (bytes-len sk-seed == n) then Err (SlhInvalidSeedSize (bytes-len sk-seed))
-  else if not (bytes-len sk-prf == n) then Err (SlhInvalidSeedSize (bytes-len sk-prf))
-  else if not (bytes-len pk-seed == n) then Err (SlhInvalidSeedSize (bytes-len pk-seed))
+  if not (bytes/len sk-seed == n) then Err (SlhInvalidSeedSize (bytes/len sk-seed))
+  else if not (bytes/len sk-prf == n) then Err (SlhInvalidSeedSize (bytes/len sk-prf))
+  else if not (bytes/len pk-seed == n) then Err (SlhInvalidSeedSize (bytes/len pk-seed))
   else
     let
       h = hasher p pk-seed sk-seed
@@ -112,7 +112,7 @@ slh-keygen-internal p sk-seed sk-prf pk-seed =
 slh-keygen: SlhParams -> Bytes -> Result SlhError SlhPrivateKey
 slh-keygen p seeds =
   let n = param-n p in
-  if not (bytes-len seeds == 3 * n) then Err (SlhInvalidSeedSize (bytes-len seeds))
+  if not (bytes/len seeds == 3 * n) then Err (SlhInvalidSeedSize (bytes/len seeds))
   else slh-keygen-internal p (slice seeds 0 n) (slice seeds n (2 * n)) (slice seeds (2 * n) (3 * n))
 
 -- | The digest's three parts (Algorithm 19, lines 7 to 12): md, the tree index, the leaf index.
@@ -142,7 +142,7 @@ slh-sign-internal sk msg addrnd = case sk of
       pk-root = slice b (3 * n) (4 * n)
       opt = case addrnd of
         None -> Ok pk-seed
-        Some r -> if bytes-len r == n then Ok r else Err (SlhInvalidRandomnessSize (bytes-len r))
+        Some r -> if bytes/len r == n then Ok r else Err (SlhInvalidRandomnessSize (bytes/len r))
     in case opt of
       Err e -> Err e
       Ok opt-rand ->
@@ -163,7 +163,7 @@ slh-sign-internal sk msg addrnd = case sk of
 slh-verify-internal: SlhPublicKey -> Bytes -> Bytes -> Bool
 slh-verify-internal pk msg sig = case pk of
   SlhPublicKey p b ->
-    if not (bytes-len sig == slh-signature-size p) || not (bytes-len b == slh-public-key-size p) then False
+    if not (bytes/len sig == slh-signature-size p) || not (bytes/len b == slh-public-key-size p) then False
     else
       let
         n = param-n p
@@ -172,8 +172,8 @@ slh-verify-internal pk msg sig = case pk of
         fors-len = param-k p * (1 + param-a p) * n
         r = slice sig 0 n
         sig-fors = slice sig n (n + fors-len)
-        sig-ht = slice sig (n + fors-len) (bytes-len sig)
-        h = hasher p pk-seed (bytes-new 0)
+        sig-ht = slice sig (n + fors-len) (bytes/len sig)
+        h = hasher p pk-seed (bytes/new 0)
         parts = split-digest p (h-msg p r pk-seed pk-root msg)
       in case parts of
         (md, (tree, leaf)) ->
@@ -185,10 +185,10 @@ slh-verify-internal pk msg sig = case pk of
 -- | The pure interface's M' = 0 || len(ctx) || ctx || M (Algorithm 22, line 8).
 pure-message: Bytes -> Bytes -> Result SlhError Bytes
 pure-message msg ctx =
-  let c = bytes-len ctx in
+  let c = bytes/len ctx in
   if c > 255 then Err (SlhContextTooLong c)
   else
-    let head = bytes-new 2
+    let head = bytes/new 2
         _ = put-u8 head 1 (wrapping-u64-to-u8 (u64-of c))
     in Ok (cat [head, ctx, msg])
 
@@ -253,25 +253,25 @@ oid-last ph = case ph of
 oid: SlhPreHash -> Bytes
 oid ph =
   let
-    b = bytes-from-list [6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 0]
+    b = bytes/from-list [6, 9, 96, 134, 72, 1, 101, 3, 4, 2, 0]
     _ = put-u8 b 10 (oid-last ph)
   in b
 
 -- | PH(M): SHAKE128 gives 256 bits, SHAKE256 512.
 prehash: SlhPreHash -> Bytes -> Bytes
 prehash ph m = case ph of
-  PhSha224 -> sha224-sum m; PhSha256 -> sha256-sum m; PhSha384 -> sha384-sum m; PhSha512 -> sha512-sum m
+  PhSha224 -> sha224-sum m; PhSha256 -> sha256/sum m; PhSha384 -> sha384-sum m; PhSha512 -> sha512/sum m
   PhSha512t224 -> sha512t224-sum m; PhSha512t256 -> sha512t256-sum m
-  PhSha3224 -> sha3-sum224 m; PhSha3256 -> sha3-sum256 m; PhSha3384 -> sha3-sum384 m; PhSha3512 -> sha3-sum512 m
+  PhSha3224 -> sha3/sum224 m; PhSha3256 -> sha3/sum256 m; PhSha3384 -> sha3/sum384 m; PhSha3512 -> sha3/sum512 m
   PhShake128 -> shake128-sum m 32; PhShake256 -> shake256-sum m 64
 
 -- | The pre-hash interface's M' = 1 || len(ctx) || ctx || OID || PH(M) (Algorithm 23).
 prehash-message: SlhPreHash -> Bytes -> Bytes -> Result SlhError Bytes
 prehash-message ph msg ctx =
-  let c = bytes-len ctx in
+  let c = bytes/len ctx in
   if c > 255 then Err (SlhContextTooLong c)
   else
-    let head = bytes-new 2
+    let head = bytes/new 2
         _ = put-u8 head 0 1
         _ = put-u8 head 1 (wrapping-u64-to-u8 (u64-of c))
     in Ok (cat [head, ctx, oid ph, prehash ph msg])

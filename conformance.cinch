@@ -6,7 +6,7 @@ import effect/process
 
 main: [IO] Int
 main = do
-  words <- process-args
+  words <- process/args
   case words of
     Ok (Cons path Nil) -> run-conformance path
     _ -> 64

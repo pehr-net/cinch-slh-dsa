@@ -19,11 +19,11 @@ import slh-dsa/util
 import text/show (nat-to-string)
 
 say: String -> [IO] Unit
-say s = ioWrite (string-to-bytes (string-concat s "\n"))
+say s = ioWrite (string/to-bytes (string/concat s "\n"))
 
 -- | n bytes counting up from s.
 pattern: Nat -> Nat -> Bytes
-pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+pattern n s = let b = bytes/new n in let _ = fill b 0 n s in b
 
 #[decreases(left)]
 fill: Bytes -> Nat -> Nat -> Nat -> Unit
@@ -35,8 +35,8 @@ fill b i left s =
 spoil: Bytes -> Bytes
 spoil b =
   let
-    c = slice b 0 (bytes-len b)
-    i = if bytes-len c >= 1 then bytes-len c - 1 else 0
+    c = slice b 0 (bytes/len b)
+    i = if bytes/len c >= 1 then bytes/len c - 1 else 0
     _ = put-u8 c i (get-u8 c i ^ 1)
   in c
 
@@ -45,7 +45,7 @@ take: Held -> [IO] Bytes
 take h = do
   got <- held-bytes h
   _ <- release h
-  from-option (bytes-new 0) got
+  option/from (bytes/new 0) got
 
 -- | Whether a call failed, read and cleared.
 failed-call: [IO] Bool
@@ -56,7 +56,7 @@ failed-call = do
 -- | Print and count one check.
 check: String -> String -> Bool -> [IO] Nat
 check set name ok = do
-  _ <- say (string-concat (if ok then "ok " else "fail ") (string-concat set (string-concat " " name)))
+  _ <- say (string/concat (if ok then "ok " else "fail ") (string/concat set (string/concat " " name)))
   if ok then 0 else 1
 
 -- | The crate verifies sig over msg and ctx under pk.
@@ -83,7 +83,7 @@ rs-signs: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> [IO
 rs-signs p a b c msg ctx rnd = do
   k <- with-bytes a (\x -> with-bytes b (\y -> with-bytes c (\z -> rs-keygen p x y z)))
   none <- held-none
-  s <- with-bytes msg (\m -> with-bytes ctx (\x -> if bytes-len rnd == 0 then rs-sign p k m x none else with-bytes rnd (\o -> rs-sign p k m x o)))
+  s <- with-bytes msg (\m -> with-bytes ctx (\x -> if bytes/len rnd == 0 then rs-sign p k m x none else with-bytes rnd (\o -> rs-sign p k m x o)))
   _ <- release none
   _ <- release k
   v <- rs-sig-bytes p s
@@ -118,7 +118,7 @@ rust-checks p =
       case slh-sign-deterministic sk msg ctx of
         Err _ -> check set "rust: sign" False
         Ok ours -> do
-          det <- rs-signs p a b c msg ctx (bytes-new 0)
+          det <- rs-signs p a b c msg ctx (bytes/new 0)
           f2 <- check set "rust: deterministic signatures equal" (det == ours)
           v1 <- rs-verifies p pk msg ctx ours
           f3 <- check set "rust verifies ours" v1
@@ -172,7 +172,7 @@ python-checks-on p set msg ctx = do
             Err _ -> check set "python: public key length" False
             Ok pub -> do
               f3 <- check set "we verify python's" (slh-verify pub msg ctx theirs)
-              _ <- say (string-concat "note " (string-concat set (if theirs == ours then " pqcrypto signs deterministically" else " pqcrypto signs hedged")))
+              _ <- say (string/concat "note " (string/concat set (if theirs == ours then " pqcrypto signs deterministically" else " pqcrypto signs hedged")))
               f4 <- check set "we reject python's changed" (not (slh-verify pub msg ctx (spoil theirs)))
               ph <- py-hash-sha256
               sp-h <- with-bytes skb (\k -> with-bytes msg (\m -> with-bytes ctx (\c -> py-sign-ph p k m c ph)))
@@ -194,7 +194,7 @@ python-checks-on p set msg ctx = do
 run: List SlhParams -> Nat -> [IO] Int
 run ps failed = case ps of
   Nil -> do
-    _ <- say (string-concat "failed " (nat-to-string failed))
+    _ <- say (string/concat "failed " (nat-to-string failed))
     if failed == 0 then 0 else 1
   Cons p rest -> do
     fr <- rust-checks p

@@ -52,18 +52,18 @@ sets: List SlhParams
 sets = Cons SlhSha2128s (Cons SlhSha2128f (Cons SlhSha2256s (Cons SlhShake128s (Cons SlhShake128f (Cons SlhShake256s Nil)))))
 
 say: String -> [IO] Unit
-say s = ioWrite (string-to-bytes (string-concat s "\n"))
+say s = ioWrite (string/to-bytes (string/concat s "\n"))
 
 cat3: String -> String -> String -> String
-cat3 a b c = string-concat a (string-concat b c)
+cat3 a b c = string/concat a (string/concat b c)
 
 line: String -> String -> I64 -> I64 -> [IO] Unit
 line kase name ns answer =
-  say (cat3 kase " " (cat3 name " " (cat3 (string-from-i64 ns) " " (string-from-i64 answer))))
+  say (cat3 kase " " (cat3 name " " (cat3 (string/from-i64 ns) " " (string/from-i64 answer))))
 
 -- | n bytes of a fixed pattern starting at s.
 pattern: Nat -> Nat -> Bytes
-pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+pattern n s = let b = bytes/new n in let _ = fill b 0 n s in b
 
 #[decreases(left)]
 fill: Bytes -> Nat -> Nat -> Nat -> Unit
@@ -75,7 +75,7 @@ message: Bytes
 message = pattern 1024 11
 
 empty: Bytes
-empty = bytes-new 0
+empty = bytes/new 0
 
 -- | A set's name in the case names, "SLH-DSA-" left off.
 short-name: SlhParams -> String
@@ -97,7 +97,7 @@ one-if ok = if ok then 1 else 0
 
 cinch-keygen: SlhParams -> Bytes -> Bytes -> Bytes -> [IO] I64
 cinch-keygen p a b c = case slh-keygen-internal p a b c of
-  Ok sk -> one-if (bytes-len (slh-public-key-bytes (slh-public-key-of sk)) == slh-public-key-size p)
+  Ok sk -> one-if (bytes/len (slh-public-key-bytes (slh-public-key-of sk)) == slh-public-key-size p)
   Err _ -> 0
 
 cinch-sign: SlhParams -> Bytes -> [IO] Bytes
@@ -157,7 +157,7 @@ take: Held -> [IO] Bytes
 take h = do
   got <- held-bytes h
   _ <- release h
-  from-option empty got
+  option/from empty got
 
 -- One round of one set -------------------------------------------------------------------
 
@@ -168,7 +168,7 @@ round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
   t0 <- now-ns
   a <- cinch-keygen p seeds-a seeds-b seeds-c
   t1 <- now-ns
-  _ <- line (string-concat "keygen/" tag) "cinch-slh-dsa" (wrapping-sub-i64 t1 t0) a
+  _ <- line (string/concat "keygen/" tag) "cinch-slh-dsa" (wrapping-sub-i64 t1 t0) a
   b <- with-bytes seeds-a (\x -> with-bytes seeds-b (\y -> with-bytes seeds-c (\z -> do
     u0 <- now-ns
     k <- rs-keygen p x y z
@@ -176,7 +176,7 @@ round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
     ok <- held-ok k
     _ <- release k
     _ <- failed-call
-    _ <- line (string-concat "keygen/" tag) "slh-dsa-rs" (wrapping-sub-i64 u1 u0) (one-if ok)
+    _ <- line (string/concat "keygen/" tag) "slh-dsa-rs" (wrapping-sub-i64 u1 u0) (one-if ok)
     one-if ok)))
   v0 <- now-ns
   pair <- py-keygen p
@@ -185,12 +185,12 @@ round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
   _ <- release pair
   py-pk <- take pk-h
   _ <- failed-call
-  _ <- line (string-concat "keygen/" tag) "pqcrypto-py" (wrapping-sub-i64 v1 v0) (one-if (bytes-len py-pk == slh-public-key-size p))
+  _ <- line (string/concat "keygen/" tag) "pqcrypto-py" (wrapping-sub-i64 v1 v0) (one-if (bytes/len py-pk == slh-public-key-size p))
   -- sign
   s0 <- now-ns
   sig <- cinch-sign p skb
   s1 <- now-ns
-  _ <- line (string-concat "sign/" tag) "cinch-slh-dsa" (wrapping-sub-i64 s1 s0) (one-if (verifies p pkb sig))
+  _ <- line (string/concat "sign/" tag) "cinch-slh-dsa" (wrapping-sub-i64 s1 s0) (one-if (verifies p pkb sig))
   none <- held-none
   rs-n <- with-bytes message (\m -> with-bytes empty (\c -> do
     w0 <- now-ns
@@ -201,7 +201,7 @@ round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
     got <- take v
     _ <- failed-call
     let n = one-if (verifies p pkb got)
-    _ <- line (string-concat "sign/" tag) "slh-dsa-rs" (wrapping-sub-i64 w1 w0) n
+    _ <- line (string/concat "sign/" tag) "slh-dsa-rs" (wrapping-sub-i64 w1 w0) n
     n))
   _ <- release none
   py-n <- with-bytes skb (\k -> with-bytes message (\m -> with-bytes empty (\c -> do
@@ -211,24 +211,24 @@ round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
     got <- take h
     _ <- failed-call
     let n = one-if (verifies p pkb got)
-    _ <- line (string-concat "sign/" tag) "pqcrypto-py" (wrapping-sub-i64 x1 x0) n
+    _ <- line (string/concat "sign/" tag) "pqcrypto-py" (wrapping-sub-i64 x1 x0) n
     n)))
   -- verify, of this library's signature
   y0 <- now-ns
   c-ok <- cinch-verify p pkb sig
   y1 <- now-ns
-  _ <- line (string-concat "verify/" tag) "cinch-slh-dsa" (wrapping-sub-i64 y1 y0) c-ok
+  _ <- line (string/concat "verify/" tag) "cinch-slh-dsa" (wrapping-sub-i64 y1 y0) c-ok
   r-ok <- with-bytes message (\m -> with-bytes empty (\c -> do
     z0 <- now-ns
     n <- rs-verify-n p rvk m c rsig verify-reps 0
     z1 <- now-ns
-    _ <- line (string-concat "verify/" tag) "slh-dsa-rs" (wrapping-sub-i64 z1 z0) n
+    _ <- line (string/concat "verify/" tag) "slh-dsa-rs" (wrapping-sub-i64 z1 z0) n
     n))
   p-ok <- with-bytes pkb (\k -> with-bytes message (\m -> with-bytes sig (\s -> with-bytes empty (\c -> do
     q0 <- now-ns
     n <- py-verify-n p k m s c verify-reps 0
     q1 <- now-ns
-    _ <- line (string-concat "verify/" tag) "pqcrypto-py" (wrapping-sub-i64 q1 q0) n
+    _ <- line (string/concat "verify/" tag) "pqcrypto-py" (wrapping-sub-i64 q1 q0) n
     n))))
   ()
 

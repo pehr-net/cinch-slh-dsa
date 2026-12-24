@@ -10,14 +10,14 @@ import tests/sizes
 import text/show (nat-to-string)
 
 say: String -> [IO] Unit
-say s = ioWrite (string-to-bytes (string-concat s "\n"))
+say s = ioWrite (string/to-bytes (string/concat s "\n"))
 
 fast: List SlhParams
 fast = [SlhSha2128f, SlhShake128f, SlhSha2192f, SlhShake256f]
 
 -- | A set's checks, each named with the set.
 named: SlhParams -> List (String, Bool) -> List (String, Bool)
-named p cs = map (\c -> case c of (name, ok) -> (string-concat (slh-params-name p) (string-concat " " name), ok)) cs
+named p cs = map (\c -> case c of (name, ok) -> (string/concat (slh-params-name p) (string/concat " " name), ok)) cs
 
 checks: List (String, Bool)
 checks = concat [concat-map (\p -> named p (size-checks p)) slh-all-params,
@@ -26,12 +26,12 @@ checks = concat [concat-map (\p -> named p (size-checks p)) slh-all-params,
 report: List (String, Bool) -> Nat -> Nat -> [IO] Int
 report cs passed failed = case cs of
   Nil -> do
-    _ <- say (string-concat "passed " (string-concat (nat-to-string passed) (string-concat " failed " (nat-to-string failed))))
+    _ <- say (string/concat "passed " (string/concat (nat-to-string passed) (string/concat " failed " (nat-to-string failed))))
     if failed == 0 then 0 else 1
   Cons c rest -> case c of
     (name, ok) -> if ok then report rest (passed + 1) failed
       else do
-        _ <- say (string-concat "fail " name)
+        _ <- say (string/concat "fail " name)
         report rest passed (failed + 1)
 
 main: [IO] Int

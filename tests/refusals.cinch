@@ -12,7 +12,7 @@ export refusal-checks
 
 -- | n bytes of a counting pattern starting at s.
 pattern: Nat -> Nat -> Bytes
-pattern n s = let b = bytes-new n in let _ = fill b 0 n s in b
+pattern n s = let b = bytes/new n in let _ = fill b 0 n s in b
 
 #[decreases(left)]
 fill: Bytes -> Nat -> Nat -> Nat -> Unit
@@ -31,7 +31,7 @@ is-err r = case r of Err _ -> True; Ok _ -> False
 flip: Bytes -> Nat -> Bytes
 flip b i =
   let
-    c = slice b 0 (bytes-len b)
+    c = slice b 0 (bytes/len b)
     _ = put-u8 c i (get-u8 c i ^ 1)
   in c
 
@@ -56,7 +56,7 @@ refusal-checks p = case key-of p of
           size = slh-signature-size p
           fors-end = n + param-k p * (1 + param-a p) * n
         in [
-          ("signature size", bytes-len sig == size),
+          ("signature size", bytes/len sig == size),
           ("round trip", slh-verify pk msg ctx sig),
           ("deterministic repeats", case slh-sign sk msg ctx None of Ok s2 -> s2 == sig; Err _ -> False),
           ("hedged differs", case slh-sign sk msg ctx (Some (pattern n 3)) of Ok s3 -> not (s3 == sig) && slh-verify pk msg ctx s3; Err _ -> False),
@@ -66,14 +66,14 @@ refusal-checks p = case key-of p of
           ("private key short", is-err (slh-private-key p (pattern (less1 (4 * n)) 0))),
           ("private key long", is-err (slh-private-key p (pattern (4 * n + 1) 0))),
           ("public key short", is-err (slh-public-key p (pattern (less1 (2 * n)) 0))),
-          ("public key empty", is-err (slh-public-key p (bytes-new 0))),
+          ("public key empty", is-err (slh-public-key p (bytes/new 0))),
           ("randomness short", is-err (slh-sign sk msg ctx (Some (pattern (less1 (n)) 0)))),
           ("context 255 signs", not (is-err (slh-sign-internal sk msg None)) && not (is-err (slh-sign sk msg (pattern 255 0) None))),
           ("context 256 refused", is-err (slh-sign sk msg (pattern 256 0) None)),
           ("context 256 never verifies", not (slh-verify pk msg (pattern 256 0) sig)),
           ("signature one short", not (slh-verify pk msg ctx (slice sig 0 (less1 (size))))),
-          ("signature one long", not (slh-verify pk msg ctx (cat [sig, bytes-new 1]))),
-          ("signature empty", not (slh-verify pk msg ctx (bytes-new 0))),
+          ("signature one long", not (slh-verify pk msg ctx (cat [sig, bytes/new 1]))),
+          ("signature empty", not (slh-verify pk msg ctx (bytes/new 0))),
           ("R changed", not (slh-verify pk msg ctx (flip sig 0))),
           ("FORS changed", not (slh-verify pk msg ctx (flip sig (less1 (fors-end))))),
           ("hypertree changed", not (slh-verify pk msg ctx (flip sig (less1 (size))))),

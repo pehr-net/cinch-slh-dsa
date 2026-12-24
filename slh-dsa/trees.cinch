@@ -36,7 +36,7 @@ wots-digits: SlhParams -> Bytes -> Bytes
 wots-digits p msg =
   let
     n = param-n p
-    out = bytes-new (param-len p)
+    out = bytes/new (param-len p)
     csum = nibbles-into msg out 0 (2 * n) 0
     _ = put-u8 out (2 * n) (wrapping-u64-to-u8 ((csum >> 8) & 15))
     _ = put-u8 out (2 * n + 1) (wrapping-u64-to-u8 ((csum >> 4) & 15))
@@ -50,7 +50,7 @@ nibbles-into msg out i left csum =
   else
     let
       byte = u8-to-u64 (get-u8 msg (i / 2))
-      d = if nat-rem i 2 == 0 then byte >> 4 else byte & 15
+      d = if nat/rem i 2 == 0 then byte >> 4 else byte & 15
       _ = put-u8 out i (wrapping-u64-to-u8 d)
     in nibbles-into msg out (i + 1) (left - 1) (wrapping-add-u64 csum (wrapping-sub-u64 15 d))
 
@@ -69,7 +69,7 @@ wots-pkgen h adrs =
     p = hasher-params h
     n = param-n p
     len = param-len p
-    tops = bytes-new (len * n)
+    tops = bytes/new (len * n)
     _ = pkgen-chains h adrs (wots-prf-addr adrs) tops 0 len
   in hash-t h (wots-pk-addr adrs) tops
 
@@ -81,7 +81,7 @@ pkgen-chains h adrs sk-adrs tops i left =
     let
       sk = hash-prf h (set-chain sk-adrs (u64-of i))
       top = chain h (set-chain adrs (u64-of i)) sk 0 15
-      _ = copy-into tops (i * bytes-len top) top
+      _ = copy-into tops (i * bytes/len top) top
     in pkgen-chains h adrs sk-adrs tops (i + 1) (left - 1)
 
 -- | wots_sign (Algorithm 7): the len chain values for an n-byte message.
@@ -91,7 +91,7 @@ wots-sign h msg adrs =
     p = hasher-params h
     len = param-len p
     digits = wots-digits p msg
-    sig = bytes-new (len * param-n p)
+    sig = bytes/new (len * param-n p)
     _ = sign-chains h adrs (wots-prf-addr adrs) digits sig 0 len
   in sig
 
@@ -104,7 +104,7 @@ sign-chains h adrs sk-adrs digits sig i left =
       sk = hash-prf h (set-chain sk-adrs (u64-of i))
       d = u8-to-nat (get-u8 digits i)
       v = chain h (set-chain adrs (u64-of i)) sk 0 d
-      _ = copy-into sig (i * bytes-len v) v
+      _ = copy-into sig (i * bytes/len v) v
     in sign-chains h adrs sk-adrs digits sig (i + 1) (left - 1)
 
 -- | wots_pkFromSig (Algorithm 8): the public key a signature and message imply.
@@ -115,7 +115,7 @@ wots-pk-from-sig h sig msg adrs =
     n = param-n p
     len = param-len p
     digits = wots-digits p msg
-    tops = bytes-new (len * n)
+    tops = bytes/new (len * n)
     _ = finish-chains h adrs sig digits tops n 0 len
   in hash-t h (wots-pk-addr adrs) tops
 
@@ -155,7 +155,7 @@ xmss-sign h msg idx adrs =
     n = param-n p
     hp = param-hp p
     wlen = param-len p * n
-    out = bytes-new (wlen + hp * n)
+    out = bytes/new (wlen + hp * n)
     _ = auth-path h idx adrs out wlen n 0 hp
     _ = copy-into out 0 (wots-sign h msg (set-kp (with-type adrs addr-wots-hash) idx))
   in out
@@ -208,7 +208,7 @@ ht-sign h msg idx-tree idx-leaf =
   let
     p = hasher-params h
     xlen = (param-len p + param-hp p) * param-n p
-    out = bytes-new (param-d p * xlen)
+    out = bytes/new (param-d p * xlen)
     _ = ht-sign-layers h msg idx-tree idx-leaf out xlen 0 (param-d p)
   in out
 
@@ -250,7 +250,7 @@ ht-verify-layers h node sig tree leaf xlen j left =
 
 -- | Byte-for-byte equality of two public values (a root against PK.root: nothing secret).
 bytes-eq: Bytes -> Bytes -> Bool
-bytes-eq a b = bytes-compare a b == 0 && bytes-len a == bytes-len b
+bytes-eq a b = bytes/compare a b == 0 && bytes/len a == bytes/len b
 
 -- ---------------------------------------------------------------------
 -- FORS.
@@ -267,7 +267,7 @@ bits-loop b at count acc =
   if count == 0 then acc
   else
     let
-      r = nat-rem at 8
+      r = nat/rem at 8
       bit = (u8-to-u64 (get-u8 b (at / 8)) >> u32-of (if r <= 7 then 7 - r else 0)) & 1
     in
     bits-loop b (at + 1) (count - 1) ((acc << 1) | bit)
@@ -295,7 +295,7 @@ fors-sign h md adrs =
     p = hasher-params h
     n = param-n p
     a = param-a p
-    out = bytes-new (param-k p * (a + 1) * n)
+    out = bytes/new (param-k p * (a + 1) * n)
     _ = fors-sign-trees h md adrs out n a 0 (param-k p)
   in out
 
@@ -330,7 +330,7 @@ fors-pk-from-sig h sig md adrs =
     n = param-n p
     a = param-a p
     k = param-k p
-    roots = bytes-new (k * n)
+    roots = bytes/new (k * n)
     _ = fors-roots h sig md adrs roots n a 0 k
   in hash-t h (set-kp (with-type adrs addr-fors-roots) (addr-kp adrs)) roots
 
