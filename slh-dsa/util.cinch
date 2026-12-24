@@ -3,7 +3,7 @@
 -- Every write is bounds-checked and does nothing out of range, so a caller that sized its
 -- buffer from the parameter set never meets the check's other branch.
 
-import algebra/bits
+import algebra/bits hiding (not)
 import data/bytes
 import data/nat
 import data/bytes/build

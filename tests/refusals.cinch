@@ -2,7 +2,7 @@
 -- and signatures changed in each of their three parts. Each check is a named Bool; the suite
 -- prints the names of those that fail.
 
-import algebra/bits
+import algebra/bits hiding (not)
 import data/bytes hiding (get-u8)
 import data/result
 import slh-dsa/dsa

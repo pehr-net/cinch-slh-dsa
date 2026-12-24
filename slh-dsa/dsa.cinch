@@ -10,7 +10,7 @@
 -- PK.seed || PK.root. Verification returns False for any malformed input rather than an
 -- error, so a caller cannot tell a wrong length from a wrong signature by the result.
 
-import algebra/bits
+import algebra/bits hiding (not)
 import data/bytes hiding (get-u8)
 import data/result
 import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)

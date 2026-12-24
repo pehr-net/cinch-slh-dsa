@@ -5,7 +5,7 @@
 --
 -- Prints "ok SET CHECK" or "fail SET CHECK" per check and a count; exits 0 when all pass.
 
-import algebra/bits
+import algebra/bits hiding (not)
 import bench/python
 import bench/rust
 import data/bytes hiding (get-u8)

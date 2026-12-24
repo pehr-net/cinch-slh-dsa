@@ -7,7 +7,7 @@
 -- malformed signature a verifier slices reads zeros, never past its buffer. Leaf and tree
 -- indices are U64: the tree index is up to 64 bits (h - h/d for SLH-DSA-*-256f).
 
-import algebra/bits
+import algebra/bits hiding (not)
 import data/bytes hiding (get-u8)
 import data/nat
 import slh-dsa/address
