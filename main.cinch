@@ -3,7 +3,8 @@
 -- "fail SET NAME" and a count; exits 0 when all pass.
 
 import data/list
-import data/string hiding (concat, length)
+import data/string (String)
+import data/string as string
 import slh-dsa/dsa
 import tests/refusals
 import tests/sizes
