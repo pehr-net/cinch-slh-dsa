@@ -1,0 +1,14 @@
+-- | False terminates: the loops of slh-dsa/trees (`pkgen-chains` and the rest) measured by the
+-- index that rises instead of the count that falls.
+import data/bytes as bytes
+
+#[decreases(i)]
+fill: Bytes -> Nat -> Nat -> Unit
+fill b i left =
+  if left == 0 then ()
+  else
+    let _ = (if i < bytes/len b then bytes/set-u8 b i 1 else ())
+    in fill b (i + 1) (left - 1)
+
+main: [IO] Int
+main = let _ = fill (bytes/new 16) 0 16 in 0

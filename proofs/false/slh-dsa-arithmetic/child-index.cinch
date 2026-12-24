@@ -1,0 +1,12 @@
+-- | False arithmetic-range: a right child's index (slh-dsa/trees, `xmss-node`) said to fit 32
+-- bits for a parent below 2^32, where 2^31 already doubles past them.
+import data/machine (bit-or-u64, lt-u64, wrapping-shl-u64)
+
+right-child: U64 -> U64
+right-child i = bit-or-u64 (wrapping-shl-u64 i 1) 1
+
+proof right-child-fits: (i: U64) -> (h: lt-u64 i 4294967296 == True) -> lt-u64 (right-child i) 4294967296 == True
+right-child-fits i h = by bv_decide
+
+main: [IO] Int
+main = 0

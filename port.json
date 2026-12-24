@@ -9,6 +9,7 @@
   "crosscheck.cinch",
   "main.cinch",
   "port.json",
+  "proofs",
   "slh-dsa",
   "steps",
   "tests",
@@ -86,6 +87,44 @@
    "ship": [
     "project/route"
    ]
+  }
+ },
+ "proofs": {
+  "crypto/bounds-no-fault": {
+   "claim": "every byte read, write and copy in slh-dsa/* is in bounds, and no trap is reachable from any input: each access and copy carries its bound as a data/bytes precondition, every Nat subtraction and conversion its evidence, each discharged by the guard at its site; divisors are constants and shifts total. The standard library's hashes, and running out of memory, are outside the claim",
+   "check": "proofs/slh-dsa-check.cinch",
+   "proved": [
+    "slh-dsa/util.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/dsa.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-bounds"
+  },
+  "crypto/terminates": {
+   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. There is no rejection sampling",
+   "check": "proofs/slh-dsa-check.cinch",
+   "proved": [
+    "slh-dsa/util.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/dsa.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-terminates"
+  },
+  "crypto/arithmetic-range": {
+   "claim": "the U64 arithmetic that makes addresses and indexes loses no bit: a tree node's children, a FORS leaf's index, the leaf index's mask, the WOTS+ digit gap and three-nibble checksum, and a chain's hash address, each a lemma restating the expression in slh-dsa/trees or slh-dsa/dsa, whose functions are not exported. Sizes and offsets are Nat, exact at any size",
+   "status": "partial",
+   "tested": "that the twelve parameter sets meet the bounds the lemmas assume, computed over all twelve by the check program when run; that the code applies the steps the lemmas restate, by ACVP's vectors (2376 of 2376)",
+   "check": "proofs/slh-dsa-arithmetic.cinch",
+   "proved": [
+    "proofs/slh-dsa-arithmetic.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-arithmetic"
   }
  }
 }

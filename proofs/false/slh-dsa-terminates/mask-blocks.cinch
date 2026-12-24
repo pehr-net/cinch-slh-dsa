@@ -1,0 +1,8 @@
+-- | False terminates: slh-dsa/hash's `mgf1-fill` without its `left == 0` test's step down, the
+-- count held while the counter rises, so the output is never finished.
+#[decreases(left)]
+blocks: Nat -> Nat -> Nat
+blocks c left = if left == 0 then c else blocks (c + 1) (left - 0)
+
+main: [IO] Int
+main = if blocks 0 0 == 0 then 0 else 1

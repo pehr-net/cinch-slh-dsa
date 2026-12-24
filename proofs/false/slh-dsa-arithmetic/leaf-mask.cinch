@@ -1,0 +1,12 @@
+-- | False arithmetic-range: the leaf index (slh-dsa/dsa, `split-digest`) masked by 2^9 where
+-- 2^9 - 1 is meant, so it can reach 512.
+import data/machine (bit-and-u64, lt-u64, wrapping-shl-u64)
+
+low-bits: U64 -> U32 -> U64
+low-bits x b = bit-and-u64 x (wrapping-shl-u64 1 b)
+
+proof leaf-below-9: (x: U64) -> lt-u64 (low-bits x 9) 512 == True
+leaf-below-9 x = by bv_decide
+
+main: [IO] Int
+main = 0

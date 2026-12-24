@@ -1,0 +1,9 @@
+-- | False bounds: slh-dsa/util's `get-u8` (a digest byte, a WOTS+ digit) with `<=` for `<`, so
+-- it may read one byte past the end.
+import data/bytes as bytes
+
+get-u8: Bytes -> Nat -> U8
+get-u8 b i = if i <= bytes/len b then bytes/get-u8 b i else 0
+
+main: [IO] Int
+main = if u8-to-nat (get-u8 (bytes/new 16) 16) == 0 then 0 else 1

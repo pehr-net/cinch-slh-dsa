@@ -1,0 +1,89 @@
+-- | The check of crypto/arithmetic-range (port.json "proofs"): the U64 arithmetic that makes
+-- SLH-DSA's addresses and indexes, each step shown to lose no bit under the bounds FIPS 205
+-- Table 2 gives, or the build fails. Sizes and offsets are Nat, exact at any size. That the
+-- twelve sets meet the bounds the lemmas assume is computed when the program runs: it exits 0
+-- when every set does.
+import data/machine (bit-and-u64, bit-or-u64, lt-u64, wrapping-add-u64, wrapping-shl-u64, wrapping-shr-u64, wrapping-sub-u64)
+import slh-dsa/params (SlhParams, param-a, param-d, param-hp, param-k, param-len, param-n, param-tree-bits, slh-all-params)
+
+-- | A node's right child in a tree (slh-dsa/trees, `xmss-node` and `fors-node`); its left is `i << 1`.
+right-child: U64 -> U64
+right-child i = bit-or-u64 (wrapping-shl-u64 i 1) 1
+
+-- Below 2^31 a node's index doubles without losing its top bit, so both children go back to
+-- it, and both fit the address's 32-bit word.
+proof left-child-exact: (i: U64) -> (h: lt-u64 i 2147483648 == True) -> wrapping-shr-u64 (wrapping-shl-u64 i 1) 1 == i
+left-child-exact i h = by bv_decide
+
+proof right-child-exact: (i: U64) -> (h: lt-u64 i 2147483648 == True) -> wrapping-shr-u64 (right-child i) 1 == i
+right-child-exact i h = by bv_decide
+
+proof right-child-fits: (i: U64) -> (h: lt-u64 i 2147483648 == True) -> lt-u64 (right-child i) 4294967296 == True
+right-child-fits i h = by bv_decide
+
+-- | Leaf `idx` of FORS tree `t` among the k trees' leaves, for trees of height 14, the tallest.
+fors-leaf: U64 -> U64 -> U64
+fors-leaf t idx = bit-or-u64 (wrapping-shl-u64 t 14) idx
+
+-- With at most 64 trees the index fits 32 bits, and tree and leaf are both read back from it.
+proof fors-leaf-fits: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 16384 == True) -> lt-u64 (fors-leaf t idx) 4294967296 == True
+fors-leaf-fits t idx ht hi = by bv_decide
+
+proof fors-leaf-tree: (t: U64) -> (idx: U64) -> (ht: lt-u64 t 64 == True) -> (hi: lt-u64 idx 16384 == True) -> wrapping-shr-u64 (fors-leaf t idx) 14 == t
+fors-leaf-tree t idx ht hi = by bv_decide
+
+-- | The low bits of `x` under a mask of `b` ones (slh-dsa/dsa, `tree-mask`; slh-dsa/trees, `low-mask`).
+low-bits: U64 -> U32 -> U64
+low-bits x b = bit-and-u64 x (wrapping-sub-u64 (wrapping-shl-u64 1 b) 1)
+
+-- The leaf index is below 2^h' for each h' of Table 2: 3, 4, 8 and 9.
+proof leaf-below-3: (x: U64) -> lt-u64 (low-bits x 3) 8 == True
+leaf-below-3 x = by bv_decide
+
+proof leaf-below-4: (x: U64) -> lt-u64 (low-bits x 4) 16 == True
+leaf-below-4 x = by bv_decide
+
+proof leaf-below-8: (x: U64) -> lt-u64 (low-bits x 8) 256 == True
+leaf-below-8 x = by bv_decide
+
+proof leaf-below-9: (x: U64) -> lt-u64 (low-bits x 9) 512 == True
+leaf-below-9 x = by bv_decide
+
+-- | What a nibble adds to the WOTS+ checksum (slh-dsa/trees, `nibbles-into`).
+digit-gap: U64 -> U64
+digit-gap d = wrapping-sub-u64 15 d
+
+-- A nibble never takes 15 - d below zero, and 64 of them, 960 at most, fit the checksum's
+-- three nibbles.
+proof digit-gap-small: (d: U64) -> (h: lt-u64 d 16 == True) -> lt-u64 (digit-gap d) 16 == True
+digit-gap-small d h = by bv_decide
+
+-- | A checksum put together again from the three nibbles `wots-digits` writes.
+three-nibbles: U64 -> U64
+three-nibbles c =
+  bit-or-u64 (wrapping-shl-u64 (bit-and-u64 (wrapping-shr-u64 c 8) 15) 8)
+    (bit-or-u64 (wrapping-shl-u64 (bit-and-u64 (wrapping-shr-u64 c 4) 15) 4) (bit-and-u64 c 15))
+
+proof checksum-kept: (c: U64) -> (h: lt-u64 c 4096 == True) -> three-nibbles c == c
+checksum-kept c h = by bv_decide
+
+-- A chain's hash address, 15 at most, steps up without wrapping.
+proof chain-step-exact: (s: U64) -> (h: lt-u64 s 15 == True) -> lt-u64 s (wrapping-add-u64 s 1) == True
+chain-step-exact s h = by bv_decide
+
+-- | True when set `p` meets the bounds above, and every shift count is below 64 and every
+-- layer, chain and height below 256, so the conversions in slh-dsa/util never saturate.
+set-in-range: SlhParams -> Bool
+set-in-range p =
+  let hp = param-hp p in
+  (hp == 3 || hp == 4 || hp == 8 || hp == 9)
+    && param-a p <= 14 && param-k p <= 64 && 2 * param-n p * 15 < 4096
+    && param-len p < 256 && param-d p < 256 && param-tree-bits p <= 64
+
+all-in-range: List SlhParams -> Bool
+all-in-range ps = case ps of
+  Nil -> True
+  Cons p rest -> set-in-range p && all-in-range rest
+
+main: [IO] Int
+main = if all-in-range slh-all-params then 0 else 1

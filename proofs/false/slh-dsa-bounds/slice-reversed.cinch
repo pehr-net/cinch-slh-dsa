@@ -1,0 +1,13 @@
+-- | False no-fault: slh-dsa/util's `slice` without its `x <= y` test, so a reversed range
+-- subtracts below zero.
+import data/bytes as bytes
+
+slice: Bytes -> Nat -> Nat -> Bytes
+slice b x y =
+  let
+    n = y - x
+    out = bytes/new n
+  in if x + n <= bytes/len b then let _ = bytes/copy-range out b 0 x n in out else out
+
+main: [IO] Int
+main = if bytes/len (slice (bytes/new 16) 9 4) == 0 then 0 else 1

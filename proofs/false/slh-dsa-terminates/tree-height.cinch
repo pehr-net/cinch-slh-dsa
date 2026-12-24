@@ -1,0 +1,14 @@
+-- | False terminates: slh-dsa/trees' `xmss-node` and `fors-node` taking the right child at the
+-- node's own height, so the right spine never reaches a leaf.
+#[decreases(z)]
+node: U64 -> Nat -> U64
+node i z =
+  if z == 0 then i
+  else
+    let
+      left = node (i << 1) (z - 1)
+      right = node ((i << 1) | 1) z
+    in wrapping-add-u64 left right
+
+main: [IO] Int
+main = if node 0 0 == 0 then 0 else 1

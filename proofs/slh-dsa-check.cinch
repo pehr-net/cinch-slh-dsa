@@ -1,0 +1,18 @@
+-- | The check of cinch-slh-dsa's proof set (port.json "proofs"). Building it with Stage 3
+-- checks slh-dsa/util, params, address, hash, trees and dsa whole: every byte access's bound,
+-- the evidence of every Nat subtraction, division and conversion, and every loop's measure.
+-- Run, it makes a SHAKE-128f key and exits 0 when a signature one byte short is refused.
+import data/bytes as bytes
+import data/result (Result)
+import slh-dsa/dsa (SlhShake128f, slh-keygen, slh-public-key-of, slh-signature-size, slh-verify)
+
+main: [IO] Int
+main =
+  let p = SlhShake128f in
+  case slh-keygen p (bytes/new 48) of
+    Err _ -> 1
+    Ok sk ->
+      let n = slh-signature-size p in
+      if n >= 1 then
+        (if slh-verify (slh-public-key-of sk) (bytes/new 3) (bytes/new 0) (bytes/new (n - 1)) then 2 else 0)
+      else 3
