@@ -98,19 +98,40 @@
   "effects/pure-core": {
    "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. A store into a Bytes, the caller's included, shows in no type, so this says nothing of it",
    "entry": "main.cinch",
-   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
    "false": "proofs/false/effects-ambient"
   },
   "effects/capability-only": {
    "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util does input or output, so none reaches a network, file, clock, environment or random source without a capability: the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom",
    "entry": "main.cinch",
-   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
    "false": "proofs/false/effects-ambient"
   },
   "effects/foreign-listed": {
    "claim": "slh-dsa/dsa, address, hash, params, trees and util reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
    "entry": "main.cinch",
-   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
    "foreign": [],
    "false": "proofs/false/effects-foreign"
   },
@@ -128,7 +149,7 @@
    "false": "proofs/false/slh-dsa-bounds"
   },
   "crypto/terminates": {
-   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. There is no rejection sampling. The standard library's hashes are outside the claim: text/sha3 declares its squeeze loop as diverging",
+   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. Fourteen loops count a Nat down to 0 and two recurse on a tree's height, so the false programs break each of the two shapes, not each loop. There is no rejection sampling. The standard library's hashes are outside the claim: text/sha3 declares its squeeze loop as diverging, which Cinch does not carry to a caller's type",
    "check": "proofs/slh-dsa-check.cinch",
    "proved": [
     "slh-dsa/util.cinch",
