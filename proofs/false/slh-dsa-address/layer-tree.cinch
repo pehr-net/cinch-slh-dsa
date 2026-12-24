@@ -11,8 +11,12 @@ adrs-of a = case a of
 addr-for-tree: U64 -> U64 -> Addr
 addr-for-tree layer tree = Addr tree layer 0 0 0 0
 
-proof for-tree-matches: (l: U64) -> (t: U64) -> adrs-of (addr-for-tree l t) == spec/set-tree-address (spec/set-layer-address spec/zero l) t
-for-tree-matches l t = by bv_decide
+for-tree: Addr -> U64 -> U64 -> Addr
+for-tree a l t = case a of
+  Addr l0 t0 y k w2 w3 -> addr-for-tree l t
+
+proof for-tree-matches: (a: Addr) -> (l: U64) -> (t: U64) -> adrs-of (for-tree a l t) == spec/set-tree-address (spec/set-layer-address spec/zero l) t
+for-tree-matches a l t = by bv_decide
 
 main: [IO] Int
 main = 0

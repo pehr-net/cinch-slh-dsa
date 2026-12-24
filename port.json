@@ -185,7 +185,7 @@
   "crypto/spec-passes-kat": {
    "claim": "the specification's address keeps what FIPS 205 says of it: a change of type clears the last twelve bytes, and a key pair address set is the one read back",
    "status": "partial",
-   "tested": "the known answers: the specification's own verifier (proofs/spec/verify, Algorithms 4, 5, 8, 11, 13, 17, 20 and 24) judges ACVP's internal and pure sigVer vectors (step spec-kat). Key generation, signing and the pre-hash interface are not specified",
+   "tested": "the known answers: the specification's own verifier (proofs/spec/verify, Algorithms 4, 5, 8, 11, 13, 17, 20 and 24) judges ACVP's internal and pure sigVer vectors as ACVP does, 672 of 672, 96 of them valid signatures (step spec-kat). Key generation, signing and the pre-hash interface are not specified",
    "check": "proofs/slh-dsa-spec.cinch",
    "proved": [
     "proofs/spec/address.cinch"
@@ -194,6 +194,157 @@
   },
   "crypto/secret-independence": {
    "excluded": "nothing in Cinch has checked it here and the constant-time review has not started, so signing is for testing only"
+  }
+ },
+ "environment": {
+  "trusted-base": {
+   "obligation-generation": {
+    "relied_on_by": "every claim"
+   },
+   "arithmetic-checker": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault",
+     "crypto/terminates"
+    ]
+   },
+   "bit-vector-checker": {
+    "relied_on_by": [
+     "crypto/arithmetic-range",
+     "crypto/matches-standard",
+     "crypto/spec-passes-kat"
+    ]
+   },
+   "sat-checker": {
+    "not_relied_on": "the port has no primitive body of its own"
+   },
+   "core-recheck": {
+    "relied_on_by": "every claim"
+   },
+   "compiler-build": {
+    "relied_on_by": "every claim"
+   },
+   "lowering": {
+    "relied_on_by": "every claim"
+   },
+   "runtime": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault"
+    ]
+   },
+   "declared-preconditions": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault"
+    ]
+   },
+   "foreign-code": {
+    "not_relied_on": "effects/foreign-listed holds with an empty list"
+   },
+   "library-hashes": {
+    "assumed": "the standard library's SHA-2, SHA-3 and HMAC are correct, stay in bounds and end",
+    "relied_on_by": [
+     "crypto/bounds-no-fault",
+     "crypto/terminates",
+     "crypto/spec-passes-kat"
+    ],
+    "tested": "ACVP's vectors, 2376 of 2376, which run every parameter set's hashes",
+    "note": "text/sha3 declares its squeeze loop as diverging, and the specification uses the same hashes as the port, so the two cannot show a fault in them"
+   },
+   "restated-arithmetic": {
+    "assumed": "the expressions in proofs/slh-dsa-arithmetic are those of slh-dsa/trees and slh-dsa/dsa, and the code repeats each step as often as the bounds allow",
+    "relied_on_by": [
+     "crypto/arithmetic-range"
+    ],
+    "tested": "ACVP's vectors, 2376 of 2376",
+    "note": "the functions are not exported, so no proof ties the two texts"
+   },
+   "transcription": {
+    "assumed": "proofs/spec says what FIPS 205 says",
+    "relied_on_by": [
+     "crypto/matches-standard",
+     "crypto/spec-passes-kat"
+    ],
+    "tested": "the specification's own verifier on ACVP's sigVer vectors, 672 of 672, 96 of them valid signatures",
+    "note": "read against the standard by its writer only. Key generation, signing and the pre-hash interface are not specified"
+   },
+   "memory": {
+    "assumed": "memory suffices: running out is outside every claim",
+    "relied_on_by": "every claim",
+    "tested": "nothing",
+    "note": "the largest signature is 49,856 bytes; the message is the caller's, of any length"
+   },
+   "platform": {
+    "assumed": "64-bit Linux",
+    "relied_on_by": "every claim",
+    "tested": "ACVP's vectors, 2376 of 2376, on the test machines only"
+   }
+  },
+  "isolation": {
+   "files": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "standard-streams": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "network": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "environment-variables": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "processes": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "clock": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "randomness": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "raw-memory": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "foreign-calls": {
+    "excluded_by": [
+     "effects/foreign-listed"
+    ],
+    "not_shown": "the runtime built-ins the library uses, which the list leaves out"
+   },
+   "caller-buffers": {
+    "open": "read from the source: it writes only to buffers it allocates. No type says so",
+    "not_shown": "that no write reaches a buffer the caller holds"
+   },
+   "input-changed-by-task": {
+    "open": "not tried for this port; DEFLATE's trial on plain dd48b4847 found that Cinch refuses to hand one Bytes to two tasks when one writes to it",
+    "not_shown": "a proof about the verifier or signer"
+   },
+   "input-changed-by-foreign-code": {
+    "open": "no Cinch proof can see it, and the port has no bindings yet to state it as a condition",
+    "not_shown": "the message is hashed more than once when signing, so a change between two reads gives a signature that does not verify; each read is still tested against the length"
+   },
+   "input-changed-by-another-process": {
+    "open": "a caller can lend a mapped file, and the port has no bindings yet to state it as a condition",
+    "not_shown": "the message is hashed more than once when signing, so a change between two reads gives a signature that does not verify; each read is still tested against the length"
+   },
+   "memory-exhaustion": {
+    "open": "the runtime stops the program with exit code 73",
+    "not_shown": "how much memory a call needs"
+   }
   }
  }
 }
