@@ -7,12 +7,12 @@
 -- 0^(128-n)), so each call compresses only what follows that block. SK.seed is empty for a
 -- verifier's Hasher, which never calls PRF.
 
-import algebra/bits hiding (not)
 import crypto/hmac as hmac
-import data/bytes hiding (get-u8)
-import slh-dsa/address
-import slh-dsa/params
-import slh-dsa/util
+import data/bytes (len)
+import data/bytes as bytes
+import slh-dsa/address (Addr, addr-put-compressed, addr-put-full)
+import slh-dsa/params (SlhParams, param-m, param-n, param-shake)
+import slh-dsa/util (cat, copy-into, put-be32, slice, u64-of)
 import text/sha256 as sha256
 import text/sha3 as sha3
 import text/sha512 as sha512

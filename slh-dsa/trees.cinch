@@ -7,13 +7,13 @@
 -- malformed signature a verifier slices reads zeros, never past its buffer. Leaf and tree
 -- indices are U64: the tree index is up to 64 bits (h - h/d for SLH-DSA-*-256f).
 
-import algebra/bits hiding (not)
-import data/bytes hiding (get-u8)
-import data/nat
-import slh-dsa/address
-import slh-dsa/hash
-import slh-dsa/params
-import slh-dsa/util
+import data/bytes (len)
+import data/bytes as bytes
+import data/nat as nat
+import slh-dsa/address (Addr, addr-for-tree, addr-fors-prf, addr-fors-roots, addr-kp, addr-tree-node, addr-wots-hash, addr-wots-pk, addr-wots-prf, set-chain, set-hash, set-height, set-index, set-kp, with-type)
+import slh-dsa/hash (Hasher, hash-f, hash-h, hash-prf, hash-t, hasher-params)
+import slh-dsa/params (SlhParams, param-a, param-d, param-hp, param-k, param-len, param-n)
+import slh-dsa/util (cat, copy-into, get-u8, put-u8, slice, u32-of, u64-of)
 
 export wots-pkgen, wots-sign, wots-pk-from-sig, wots-digits
 export xmss-node, xmss-sign, xmss-pk-from-sig

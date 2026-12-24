@@ -7,8 +7,7 @@
 -- under it. Word 1 is the key pair address; word 2 the chain address or tree height; word 3
 -- the hash address or tree index, as the type says.
 
-import algebra/bits hiding (not)
-import slh-dsa/util
+import slh-dsa/util (put-be32, put-be64, put-u8)
 
 export Addr, addr-zero, addr-for-tree, addr-layer, addr-tree, addr-type, addr-kp
 export with-type, set-kp, set-chain, set-hash, set-height, set-index, addr-index

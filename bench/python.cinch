@@ -7,8 +7,8 @@
 -- read with `importlib` and `getattr`, since a `py:` import cannot read an attribute without
 -- calling it (cinch-bindings docs/gaps.md, g4).
 
-import route/held
-import slh-dsa/dsa
+import route/held (Held, with-text)
+import slh-dsa/params (SlhParams, SlhSha2128f, SlhSha2128s, SlhSha2192f, SlhSha2192s, SlhSha2256f, SlhSha2256s, SlhShake128f, SlhShake128s, SlhShake192f, SlhShake192s, SlhShake256f, SlhShake256s)
 
 export py-keygen, py-sign, py-verify, py-sign-ph, py-verify-ph, py-hash-sha256
 

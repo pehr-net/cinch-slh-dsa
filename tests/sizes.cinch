@@ -1,6 +1,6 @@
 -- | The sizes FIPS 205 Table 2 gives each set: public key and signature bytes.
 
-import slh-dsa/dsa
+import slh-dsa/params (SlhParams, SlhSha2128f, SlhSha2128s, SlhSha2192f, SlhSha2192s, SlhSha2256f, SlhSha2256s, SlhShake128f, SlhShake128s, SlhShake192f, SlhShake192s, SlhShake256f, SlhShake256s, param-n, slh-params-from-name, slh-params-name, slh-public-key-size, slh-signature-size)
 
 export size-checks
 

@@ -5,17 +5,19 @@
 --
 -- Prints "ok SET CHECK" or "fail SET CHECK" per check and a count; exits 0 when all pass.
 
-import algebra/bits hiding (not)
-import bench/python
-import bench/rust
-import data/bytes hiding (get-u8)
-import data/option hiding (from-list)
-import data/result hiding (from, map)
-import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)
-import route/held
+import bench/python (py-hash-sha256, py-keygen, py-sign, py-sign-ph, py-verify, py-verify-ph)
+import bench/rust (rs-keygen, rs-sig-bytes, rs-sig-from, rs-sign, rs-sk-bytes, rs-verify, rs-vk-from)
+import data/bytes (set)
+import data/bytes as bytes
+import data/option (is-some)
+import data/option as option
+import data/string (String)
+import data/string as string
+import route/held (Held, held-bytes, held-none, held-ok, release, route-error, with-bytes)
 import route/py (py-item)
-import slh-dsa/dsa
-import slh-dsa/util
+import slh-dsa/dsa (PhSha256, hash-slh-sign-deterministic, hash-slh-verify, slh-keygen-internal, slh-private-key, slh-private-key-bytes, slh-public-key, slh-public-key-bytes, slh-public-key-of, slh-sign, slh-sign-deterministic, slh-verify)
+import slh-dsa/params (SlhParams, param-n, slh-all-params, slh-params-name)
+import slh-dsa/util (get-u8, put-u8, slice, u64-of)
 import text/show (nat-to-string)
 
 say: String -> [IO] Unit

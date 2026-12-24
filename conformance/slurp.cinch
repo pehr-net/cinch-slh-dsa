@@ -1,13 +1,13 @@
 -- | A file read whole into memory. A copy of cinch-parquet's parquet/load.cinch `slurp`
 -- (2026-12-23), kept identical so the two can be harmonised into one library later.
 
-import data/bytes
-import data/core
-import data/option hiding (from-list)
+import data/bytes as bytes
+import data/core (Err, None, Ok, Option, Some)
+import data/option (Option)
 import data/path as path
-import data/result hiding (from, map)
-import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)
-import effect/file
+import data/string (String)
+import effect/file (fs-stat)
+import effect/file as file
 
 export slurp
 

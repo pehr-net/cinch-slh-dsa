@@ -10,15 +10,15 @@
 -- PK.seed || PK.root. Verification returns False for any malformed input rather than an
 -- error, so a caller cannot tell a wrong length from a wrong signature by the result.
 
-import algebra/bits hiding (not)
-import data/bytes hiding (get-u8)
-import data/result
-import data/string hiding (compare, find-byte-from, find-substring-from, get-u8-at, load-le64-at, load-u128-at, slice)
-import slh-dsa/address
-import slh-dsa/hash
-import slh-dsa/params
-import slh-dsa/trees
-import slh-dsa/util
+import data/bytes as bytes
+import data/result (Result)
+import data/string (String)
+import data/string as string
+import slh-dsa/address (addr-for-tree, addr-fors-tree, set-kp, with-type)
+import slh-dsa/hash (h-msg, hasher, prf-msg)
+import slh-dsa/params (SlhParams, param-a, param-d, param-hp, param-k, param-leaf-bytes, param-md-bytes, param-n, param-tree-bits, param-tree-bytes, slh-private-key-size, slh-public-key-size, slh-signature-size)
+import slh-dsa/trees (fors-pk-from-sig, fors-sign, ht-sign, ht-verify, xmss-node)
+import slh-dsa/util (be-int, cat, put-u8, slice, u32-of, u64-of)
 import text/sha256 as sha256
 import text/sha3 as sha3
 import text/sha512 as sha512

@@ -2,11 +2,11 @@
 -- and signatures changed in each of their three parts. Each check is a named Bool; the suite
 -- prints the names of those that fail.
 
-import algebra/bits hiding (not)
-import data/bytes hiding (get-u8)
-import data/result
-import slh-dsa/dsa
-import slh-dsa/util
+import data/bytes as bytes
+import data/result (Result)
+import slh-dsa/dsa (PhSha256, PhSha3512, PhShake256, SlhError, SlhPrivateKey, hash-slh-sign, hash-slh-verify, slh-keygen, slh-keygen-internal, slh-private-key, slh-public-key, slh-public-key-bytes, slh-public-key-of, slh-sign, slh-sign-internal, slh-verify)
+import slh-dsa/params (SlhParams, param-a, param-k, param-n, slh-signature-size)
+import slh-dsa/util (cat, get-u8, put-u8, slice, u64-of)
 
 export refusal-checks
 

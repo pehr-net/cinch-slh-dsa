@@ -3,11 +3,11 @@
 -- Every write is bounds-checked and does nothing out of range, so a caller that sized its
 -- buffer from the parameter set never meets the check's other branch.
 
-import algebra/bits hiding (not)
-import data/bytes
-import data/nat
-import data/bytes/build
-import text/binary
+import data/bytes as bytes
+import data/nat as nat
+import data/bytes/build as build
+import text/binary (BigEndian)
+import text/binary as binary
 
 export u32-of, slice, cat, put-u8, get-u8, put-be32, put-be64, u64-of, nat-of, copy-into, be-int
 

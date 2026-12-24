@@ -6,8 +6,8 @@
 -- whose `&[&[u8]]` message has no route type (cinch-bindings docs/gaps.md), so only the
 -- internal key generation and the pure interface are called.
 
-import route/held
-import slh-dsa/dsa
+import route/held (Held)
+import slh-dsa/params (SlhParams, SlhSha2128f, SlhSha2128s, SlhSha2192f, SlhSha2192s, SlhSha2256f, SlhSha2256s, SlhShake128f, SlhShake128s, SlhShake192f, SlhShake192s, SlhShake256f, SlhShake256s)
 
 export rs-keygen, rs-sk-bytes, rs-sign, rs-sig-bytes, rs-vk-from, rs-sig-from, rs-verify
 
