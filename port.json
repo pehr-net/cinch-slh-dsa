@@ -95,6 +95,25 @@
   }
  },
  "proofs": {
+  "effects/pure-core": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. A store into a Bytes, the caller's included, shows in no type, so this says nothing of it",
+   "entry": "main.cinch",
+   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/capability-only": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util does input or output, so none reaches a network, file, clock, environment or random source without a capability: the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom",
+   "entry": "main.cinch",
+   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/foreign-listed": {
+   "claim": "slh-dsa/dsa, address, hash, params, trees and util reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
+   "entry": "main.cinch",
+   "surface": ["slh-dsa/dsa.cinch", "slh-dsa/address.cinch", "slh-dsa/hash.cinch", "slh-dsa/params.cinch", "slh-dsa/trees.cinch", "slh-dsa/util.cinch"],
+   "foreign": [],
+   "false": "proofs/false/effects-foreign"
+  },
   "crypto/bounds-no-fault": {
    "claim": "every byte read, write and copy in slh-dsa/* is in bounds, and no trap is reachable from any input: each access and copy carries its bound as a data/bytes precondition, every Nat subtraction and conversion its evidence, each discharged by the guard at its site; divisors are constants and shifts total. The standard library's hashes, and running out of memory, are outside the claim",
    "check": "proofs/slh-dsa-check.cinch",
