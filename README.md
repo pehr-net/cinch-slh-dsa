@@ -152,7 +152,7 @@ arguments that are the same memory, or overlap, change nothing; that is by readi
 
 Not measured yet. `compare` times key generation, signing and verification of six parameter sets
 against RustCrypto's `slh-dsa` crate and PyPI's `pqcrypto`, all in one process, and needs a machine
-with nothing else running. The table below is rendered from its record.
+with nothing else running. Its record will be shown here.
 
 `count` needs no quiet machine: it counts the instructions of one call of each operation in each
 library under callgrind, for the two 128f sets. A count is not a time. Callgrind has no SHA-NI, so on
