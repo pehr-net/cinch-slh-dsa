@@ -11,12 +11,16 @@ The form is the kit's (cinch-ports README, m11). A case's `args` are `verify`'s:
 public key, message, context, signature. It must be accepted or be
 refused with `error`, the code cinch-slh-dsa.cinch documents. `from`, which the kit does not read, is
 the ACVP test the case is, or is made from by the one change its name says.
+The two cases of a 1 MiB message come from conformance/large.py instead, whose record this reads.
 """
 import hashlib
 import json
 import pathlib
 import shutil
 import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from large import CONTEXT, message  # noqa: E402
 
 FOLDERS = ('SLH-DSA-sigVer-FIPS205', 'SLH-DSA-sigVer-FIPS205-tr1')
 SETS = tuple(f'SLH-DSA-{f}-{n}{t}' for f in ('SHA2', 'SHAKE') for n in (128, 192, 256) for t in 'sf')
@@ -50,6 +54,16 @@ def vectors(acvp):
 
 def flipped(b, i):
     return b[:i] + bytes([b[i] ^ 1]) + b[i + 1:]
+
+
+def large():
+    """The message of 1 MiB another library signed (conformance/large.py): accepted as it is, and
+    refused with only its last byte changed, so the hash must read to the end."""
+    r = json.loads((pathlib.Path(__file__).parent / 'large.json').read_text())
+    msg = message()
+    v = [r['set'].encode(), bytes.fromhex(r['key']), msg, CONTEXT, bytes.fromhex(r['signature'])]
+    yield 'message of 1 MiB', v, None
+    yield 'message of 1 MiB, last byte altered', [*v[:2], flipped(msg, len(msg) - 1), *v[3:]], NOT_VERIFIED
 
 
 def cases(best):
@@ -96,6 +110,8 @@ def cases(best):
             ('signature given as the message too', [name, key, sig, ctx, sig], NOT_VERIFIED),
             ('signature of 64 KiB', [name, key, msg, ctx, bytes(1 << 16)], BAD_SIGNATURE)):
         yield f'{BASE} {what}', source, v, code
+    for what, v, code in large():
+        yield f'{v[0].decode()} {what}', 'conformance/large.py', v, code
 
 
 def main():

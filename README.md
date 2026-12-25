@@ -19,14 +19,11 @@ Complete means verification.
   That is a stated limit of the port ("Constant time").
 - s5. **Slower than its competitors** in every case tried: 1.5 to 4.1 times the time of RustCrypto's
   `slh-dsa` and 1.5 to 3.6 times that of `pqcrypto` ("Speed").
-- s6. **Callable from Rust and Python: verification.** 69 of 69 cases pass from each, 57 of them refusals. The wheel
+- s6. **Callable from Rust and Python: verification.** 71 of 71 cases pass from each, 58 of them refusals. The wheel
   and the crate are built and tested, not published ("From Rust and Python").
-  **Known fault: a large input can end the caller's process.** The bindings' copy of a
-  caller's bytes ends the caller's process above about 32 kB on a 2 MiB stack
-  (a Rust thread's) and about 131 kB on 8 MiB, measured
-  with another export on 2026-12-25. A valid signature of the 192f sets (35,664 bytes) or the 256f sets
-  (49,856) is already over the first limit, and so is any large message. Do not release either package
-  before the repair.
+  **Large inputs work:** a 1 MiB message is verified, and
+  16 MiB in any one argument is answered, on a 2 MiB stack
+  (a Rust thread's), from both (2026-12-25). Larger is untested.
 
 ## What works
 
@@ -119,7 +116,7 @@ python3 ../cinch-ports/run.py crosscheck
 
 `cinch-slh-dsa.cinch` exports one function, `verify`, for the crate and the wheel the kit's `package`
 step builds from `package.toml` (cinch-ports' README, m11). Each was installed offline, with no Cinch
-compiler present, and gave the right answer to all 69 cases below, leaking nothing (2026-12-25, Linux
+compiler present, and gave the right answer to all 71 cases below, leaking nothing (2026-12-25, Linux
 on x86-64; `conformance/routes/result.json`). Neither is published:
 
 ```python
@@ -138,11 +135,14 @@ name, the key's length, the context's length, the signature's length). A valid s
 
 There is no export that makes a key or signs: signing has had no constant-time review, a limit of this port, so it is for testing only. HashSLH-DSA is in the library and not exported yet.
 
-`conformance/routes/` holds 69 cases for the kit's `exports` step, made by `conformance/routes.py`: a
+`conformance/routes/` holds 71 cases for the kit's `exports` step, made by `conformance/routes.py`: a
 valid signature for each of the twelve sets from NIST's ACVP vectors, and 57 to refuse. Those are
 ACVP's altered signatures and messages, inputs of the wrong length, keys and signatures of all
 zeros or all ones, and bytes moved between the context and the message.
 OpenSSL 3.5.5 accepts and refuses the same ones (2026-12-25).
+
+Two more hold a message of 1 MiB signed by another library (`conformance/large.py`): it must be accepted, and
+refused with only its last byte changed.
 
 | What is wrong | Code |
 | --- | --- |
@@ -284,7 +284,7 @@ Numbers are items of the Cinch Patch Series' friction log (cinch-patch-series, `
 | `slh-dsa/` | The library: `params` (the twelve sets), `address` (ADRS, full and compressed), `hash` (F, H, T, PRF, PRF_msg, H_msg for both families), `trees` (WOTS+, XMSS, the hypertree, FORS), `dsa` (the API), `util` |
 | `tests/`, `main.cinch` | The suite: sizes and refusals |
 | `conformance/`, `conformance.cinch` | ACVP's vectors flattened (`acvp.py`) and judged (`run.cinch`) |
-| `cinch-slh-dsa.cinch`, `package.toml`, `docs/package-readme.md`, `conformance/routes.py`, `conformance/routes/` | What Rust and Python call, the packages' metadata and the page their users read, and the cases with the script that makes them |
+| `cinch-slh-dsa.cinch`, `package.toml`, `docs/package-readme.md`, `conformance/routes.py`, `conformance/large.py`, `conformance/large.json`, `conformance/routes/` | What Rust and Python call, the packages' metadata and the page their users read, and the cases with the script that makes them |
 | `crosscheck.cinch` | The round trip with the crate and pqcrypto |
 | `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` and `clocks/` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
 | `crates/` | The crates route's manifest and lockfile: configuration only |
