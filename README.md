@@ -107,9 +107,16 @@ python3 ../cinch-ports/run.py crosscheck
 
 ## Speed
 
-Not measured yet. The `compare` step is written and has not run: it is to time key generation,
-signing and verification of six parameter sets against RustCrypto's `slh-dsa` crate and PyPI's
-`pqcrypto`, all in one process, on a machine with nothing else running.
+Not measured yet. `compare` times key generation, signing and verification of six parameter sets
+against RustCrypto's `slh-dsa` crate and PyPI's `pqcrypto`, all in one process, and needs a machine
+with nothing else running. The table below is rendered from its record.
+
+`count` needs no quiet machine: it counts the instructions of one call of each operation in each
+library under callgrind, for the two 128f sets. A count is not a time. Callgrind has no SHA-NI, so on
+the SHA2 set it counts the libraries' portable SHA-256 and not the code a current processor runs.
+
+<!-- portbench:begin -->
+<!-- portbench:end -->
 
 ## What is proved, and what is tested
 
@@ -153,7 +160,8 @@ python3 ../cinch-ports/run.py stage3
 `check` type-checks every module; `test` runs the suite on the seed compiler and `stage3` on
 the Stage 3 build (156 checks each: Table 2's sizes for all twelve sets and 30 refusal and
 round-trip checks on four). `fetch` downloads the vectors, the crate and the wheel into the
-runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` is a timing step, for a timing machine inside a window only, and has not run yet ("Speed");
+runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` is a timing step, for a timing machine inside a window only (`compare -- quick`
+is its two-round trial, which writes no record); `count` counts instructions ("Speed");
 `entry` builds an entry as `compare` does and runs it bare.
 
 `watch.py . --check` (cinch-ports) checks upstream.json's pins.

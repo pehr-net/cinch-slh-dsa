@@ -8,9 +8,9 @@ first round as warm-up, and prints every library's median time per case and its 
 cinch-slh-dsa's. The libraries must give the same answer, or the run fails.
 cinch-flatbuffers' bench/compare.py, adapted.
 
-With --record, it also writes the run's record (private-runner's portbench/README.md): the
-context and every measured round of every library. bench/record.py is a copy of private-runner's
-portbench/record.py; private-runner's portbench/render.py makes the report and the README's speed
+With --record, it also writes the run's record (cinch-ports' portbench/README.md): the
+context and every measured round of every library. bench/record.py is a copy of cinch-ports'
+portbench/record.py; cinch-ports' portbench/render.py makes the report and the README's speed
 section from the record.
 
 Usage: compare.py COMPARE_EXE --site DIR [--record PATH --machine NAME --compiler-tree DIR
@@ -37,7 +37,8 @@ def implementations():
         OURS: {"role": "cinch", "package": OURS, "version": None},
         "slh-dsa-rs": {"role": "rust", "package": "slh-dsa",
                        "version": record.crate_version(HERE.parent / "crates" / "Cargo.lock", "slh-dsa"),
-                       "via": "cinch-bindings' crates route"},
+                       "via": "cinch-bindings' crates route",
+                       "build": record.cargo_profile(HERE.parent / "crates" / "Cargo.toml")},
         "pqcrypto-py": {"role": "python", "package": "pqcrypto", "version": record.dist_version("pqcrypto"),
                         "via": "cinch-bindings' pypi route, CPython embedded"},
     }

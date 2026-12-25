@@ -23,15 +23,23 @@
 -- Prints one line per case, library and round: case, library, nanoseconds, answer. The rounds
 -- interleave the libraries, so a disturbance on the machine reaches all of them.
 --
--- Exit status: 0 done; 1 a set's key or signature failed (the libraries' answers then disagree).
+-- Arguments, for the runs that are not timed:
+--
+--   quick                 two rounds of the two 128f sets: does it build, run and agree?
+--   calls OP LIB SET N    N calls (1 or 2) of one operation in one library, setup aside: what
+--                         steps/count.sh counts, taking the difference of the two.
+--
+-- Exit status: 0 done; 1 an argument it does not know, or a counted call that failed.
 
 import bench/python (py-keygen, py-sign, py-verify)
 import bench/rust (rs-keygen, rs-sig-bytes, rs-sig-from, rs-sign, rs-verify, rs-vk-from)
 import data/bytes as bytes
 import data/option (is-some)
 import data/option as option
+import data/result (Result)
 import data/string (String)
 import data/string as string
+import effect/process (args)
 import route/held (Held, held-bytes, held-none, held-ok, release, route-error, with-bytes)
 import route/py (py-item)
 import slh-dsa/dsa (SlhPublicKey, slh-keygen-internal, slh-private-key, slh-private-key-bytes, slh-public-key, slh-public-key-bytes, slh-public-key-of, slh-sign-deterministic, slh-verify)
@@ -43,6 +51,13 @@ foreign import ccall "cinch_clock_monotonic_ns" now-ns: [IO] I64
 -- | The rounds run: the first warms the caches and the libraries' code.
 rounds-wanted: Nat
 rounds-wanted = 21
+
+-- | The rounds and the sets of a quick run.
+quick-rounds: Nat
+quick-rounds = 2
+
+quick-sets: List SlhParams
+quick-sets = Cons SlhSha2128f (Cons SlhShake128f Nil)
 
 -- | Verifications per timed call.
 verify-reps: Nat
@@ -242,8 +257,8 @@ rounds p pkb skb a b c rk rvk rsig left =
     rounds p pkb skb a b c rk rvk rsig (left - 1)
 
 -- | The keys each library uses for one set, made once, then its rounds.
-run-set: SlhParams -> [IO] Bool
-run-set p = run-keys p (key-public p) (key-private p) (key-signature p) (seed p 1) (seed p 2) (seed p 3)
+run-set: SlhParams -> Nat -> [IO] Unit
+run-set p n = run-keys p n (key-public p) (key-private p) (key-signature p) (seed p 1) (seed p 2) (seed p 3)
 
 -- | Seed i of the set's three, n bytes each.
 seed: SlhParams -> Nat -> Bytes
@@ -279,24 +294,136 @@ rs-sig-of: SlhParams -> Bytes -> [IO] Held
 rs-sig-of p b = with-bytes b (\s -> rs-sig-from p s)
 
 -- | The crate's keys made once from the same seeds and this library's signature, then the rounds.
-run-keys: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> [IO] Bool
-run-keys p pkb skb sig a b c = do
+run-keys: SlhParams -> Nat -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> [IO] Unit
+run-keys p n pkb skb sig a b c = do
   rk <- rs-key-of p a b c
   rvk <- rs-vk-of p pkb
   rsig <- rs-sig-of p sig
-  _ <- rounds p pkb skb a b c rk rvk rsig rounds-wanted
+  _ <- rounds p pkb skb a b c rk rvk rsig n
   _ <- release rk
   _ <- release rvk
   _ <- release rsig
-  True
+  ()
 
 #[diverges]
-run-sets: List SlhParams -> Bool -> [IO] Int
-run-sets ps ok = case ps of
-  Nil -> if ok then 0 else 1
+run-sets: List SlhParams -> Nat -> [IO] Int
+run-sets ps n = case ps of
+  Nil -> 0
   Cons p rest -> do
-    done <- run-set p
-    run-sets rest (ok && done)
+    _ <- run-set p n
+    run-sets rest n
+
+-- Counted calls ---------------------------------------------------------------------------
+
+#[decreases(n)]
+cinch-calls: String -> SlhParams -> Bytes -> Bytes -> Bytes -> Nat -> I64 -> [IO] I64
+cinch-calls op p pkb skb sig n acc =
+  if n == 0 then acc
+  else do
+    ok <- cinch-call op p pkb skb sig
+    cinch-calls op p pkb skb sig (n - 1) (wrapping-add-i64 acc ok)
+
+cinch-call: String -> SlhParams -> Bytes -> Bytes -> Bytes -> [IO] I64
+cinch-call op p pkb skb sig =
+  if op == "keygen" then cinch-keygen p (seed p 1) (seed p 2) (seed p 3)
+  else if op == "sign" then do
+    s <- cinch-sign p skb
+    one-if (bytes/len s == bytes/len sig)
+  else one-if (verifies p pkb sig)
+
+#[decreases(n)]
+rs-calls: String -> SlhParams -> Held -> Held -> Held -> Held -> Nat -> I64 -> [IO] I64
+rs-calls op p rk rvk rsig none n acc =
+  if n == 0 then acc
+  else do
+    ok <- rs-call op p rk rvk rsig none
+    rs-calls op p rk rvk rsig none (n - 1) (wrapping-add-i64 acc ok)
+
+-- | Whether h holds a result, h released.
+done: Held -> [IO] I64
+done h = do
+  ok <- held-ok h
+  _ <- release h
+  bad <- failed-call
+  one-if (ok && not bad)
+
+rs-call: String -> SlhParams -> Held -> Held -> Held -> Held -> [IO] I64
+rs-call op p rk rvk rsig none =
+  if op == "keygen" then with-bytes (seed p 1) (\x -> with-bytes (seed p 2) (\y -> with-bytes (seed p 3) (\z -> do
+    h <- rs-keygen p x y z
+    done h)))
+  else if op == "sign" then with-bytes message (\m -> with-bytes empty (\c -> do
+    h <- rs-sign p rk m c none
+    done h))
+  else with-bytes message (\m -> with-bytes empty (\c -> do
+    _ <- rs-verify p rvk m c rsig
+    bad <- failed-call
+    one-if (not bad)))
+
+#[decreases(n)]
+py-calls: String -> SlhParams -> Bytes -> Bytes -> Bytes -> Nat -> I64 -> [IO] I64
+py-calls op p pkb skb sig n acc =
+  if n == 0 then acc
+  else do
+    ok <- py-call op p pkb skb sig
+    py-calls op p pkb skb sig (n - 1) (wrapping-add-i64 acc ok)
+
+py-call: String -> SlhParams -> Bytes -> Bytes -> Bytes -> [IO] I64
+py-call op p pkb skb sig =
+  if op == "keygen" then do
+    h <- py-keygen p
+    done h
+  else if op == "sign" then with-bytes skb (\k -> with-bytes message (\m -> with-bytes empty (\c -> do
+    h <- py-sign p k m c
+    done h)))
+  else with-bytes pkb (\k -> with-bytes message (\m -> with-bytes sig (\s -> with-bytes empty (\c -> do
+    h <- py-verify p k m s c
+    done h))))
+
+-- | N calls of one operation, every library's setup done first and the same whatever N is.
+calls: String -> String -> SlhParams -> Nat -> [IO] Int
+calls op lib p n = calls-with op lib p n (key-public p) (key-private p) (key-signature p)
+
+calls-with: String -> String -> SlhParams -> Nat -> Bytes -> Bytes -> Bytes -> [IO] Int
+calls-with op lib p n pkb skb sig = do
+  rk <- rs-key-of p (seed p 1) (seed p 2) (seed p 3)
+  rvk <- rs-vk-of p pkb
+  rsig <- rs-sig-of p sig
+  none <- held-none
+  got <- (if lib == "cinch-slh-dsa" then cinch-calls op p pkb skb sig n 0
+    else if lib == "slh-dsa-rs" then rs-calls op p rk rvk rsig none n 0
+    else py-calls op p pkb skb sig n 0)
+  _ <- release none
+  _ <- release rk
+  _ <- release rvk
+  _ <- release rsig
+  _ <- say (cat3 "calls that succeeded: " (string/from-i64 got) "")
+  if got == (if n == 1 then 1 else 2) then 0 else 1
+
+known: String -> List String -> Bool
+known x xs = case xs of
+  Nil -> False
+  Cons y rest -> x == y || known x rest
+
+usage: [IO] Int
+usage = do
+  _ <- say "arguments: none, or quick, or calls keygen|sign|verify cinch-slh-dsa|slh-dsa-rs|pqcrypto-py SHA2-128f|SHAKE-128f 1|2"
+  1
+
+chosen: List String -> [IO] Int
+chosen words = case words of
+  Nil -> run-sets sets rounds-wanted
+  Cons "quick" Nil -> run-sets quick-sets quick-rounds
+  Cons "calls" (Cons op (Cons lib (Cons set (Cons n Nil)))) ->
+    if known op ["keygen", "sign", "verify"] && known lib ["cinch-slh-dsa", "slh-dsa-rs", "pqcrypto-py"]
+      && known set ["SHA2-128f", "SHAKE-128f"] && known n ["1", "2"]
+    then calls op lib (if set == "SHA2-128f" then SlhSha2128f else SlhShake128f) (if n == "1" then 1 else 2)
+    else usage
+  _ -> usage
 
 main: [IO] Int
-main = run-sets sets True
+main = do
+  got <- args
+  case got of
+    Ok words -> chosen words
+    Err _ -> usage

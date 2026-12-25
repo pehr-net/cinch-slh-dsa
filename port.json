@@ -69,7 +69,7 @@
    "script": "steps/crosscheck.sh"
   },
   "compare": {
-   "help": "this library against slh-dsa (Rust) and pqcrypto (Python) in one Stage 3 process through the routes; writes the record to PORT_OUT, brought back into bench/results/",
+   "help": "this library against slh-dsa (Rust) and pqcrypto (Python) in one Stage 3 process through the routes; writes the record to PORT_OUT, brought back into bench/results/; `quick` as the argument is a two-round trial that writes no record",
    "sandbox": "build",
    "script": "steps/compare.sh",
    "timing": true,
@@ -85,6 +85,36 @@
    "help": "a probe: build the entry given after -- (default compare.cinch) as compare does and run it bare; prints, writes nothing back",
    "sandbox": "build",
    "script": "steps/entry.sh"
+  },
+  "count": {
+   "help": "instructions of one key generation, signature and verification in each library, SHA2-128f and SHAKE-128f, under callgrind; prints only",
+   "sandbox": "build",
+   "script": "steps/count.sh"
+  }
+ },
+ "benches": {
+  "compare": {
+   "subject": "make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message",
+   "cases": {
+    "keygen/SHA2-128s": "make one key pair (SHA-2, 128-bit, small signatures)",
+    "sign/SHA2-128s": "sign a 1 KiB message once (SHA-2, 128-bit, small signatures)",
+    "verify/SHA2-128s": "verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, small signatures)",
+    "keygen/SHA2-128f": "make one key pair (SHA-2, 128-bit, fast signing)",
+    "sign/SHA2-128f": "sign a 1 KiB message once (SHA-2, 128-bit, fast signing)",
+    "verify/SHA2-128f": "verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, fast signing)",
+    "keygen/SHA2-256s": "make one key pair (SHA-2, 256-bit, small signatures)",
+    "sign/SHA2-256s": "sign a 1 KiB message once (SHA-2, 256-bit, small signatures)",
+    "verify/SHA2-256s": "verify one signature of a 1 KiB message 10 times (SHA-2, 256-bit, small signatures)",
+    "keygen/SHAKE-128s": "make one key pair (SHAKE, 128-bit, small signatures)",
+    "sign/SHAKE-128s": "sign a 1 KiB message once (SHAKE, 128-bit, small signatures)",
+    "verify/SHAKE-128s": "verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, small signatures)",
+    "keygen/SHAKE-128f": "make one key pair (SHAKE, 128-bit, fast signing)",
+    "sign/SHAKE-128f": "sign a 1 KiB message once (SHAKE, 128-bit, fast signing)",
+    "verify/SHAKE-128f": "verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, fast signing)",
+    "keygen/SHAKE-256s": "make one key pair (SHAKE, 256-bit, small signatures)",
+    "sign/SHAKE-256s": "sign a 1 KiB message once (SHAKE, 256-bit, small signatures)",
+    "verify/SHAKE-256s": "verify one signature of a 1 KiB message 10 times (SHAKE, 256-bit, small signatures)"
+   }
   }
  },
  "sources": {
