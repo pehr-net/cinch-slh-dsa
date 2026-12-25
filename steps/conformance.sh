@@ -15,6 +15,7 @@ mkdir -p "$D"
 python3 -I conformance/acvp.py "$PORT_SRC/acvp/$commit" "$D/acvp-all.lines"
 grep -E "${1:-.}" "$D/acvp-all.lines" > "$D/acvp-chosen.lines" || true
 awk -v i="$i" -v n="$n" 'NR % n == i % n' "$D/acvp-chosen.lines" > "$D/acvp.lines"
+[ -z "${PORT_COMMIT:-}" ] || echo "port commit: $PORT_COMMIT"
 echo "lines to judge: $(wc -l < "$D/acvp.lines") of $(wc -l < "$D/acvp-chosen.lines"), share $i/$n"
 CINCH_SHARED_CACHE="$CINCH_STAGE3_CACHE" "$CINCH_PROJECT" --stage "$CINCH_STAGE3" --root . \
   --out "$D/programs" --opt 2 conformance.cinch 2>&1 | tail -5
