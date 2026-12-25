@@ -47,10 +47,10 @@ code name key msg ctx sig = case parameters-named name of
         (if slh-verify pk msg ctx sig then 0 else 1)
       else 5
 
--- | Whether `signature` is the key's signature of `message` under `context`.
+-- | Whether `sig` is the key's signature of `message` under `context`.
 verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
-verify parameter-set set-len public-key key-len message message-len context context-len signature signature-len out cap =
+verify parameter-set set-len public-key key-len message message-len context context-len sig sig-len out cap =
   wrapping-sub-i64 0 (code (lent-bytes parameter-set set-len) (lent-bytes public-key key-len)
-    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes signature signature-len))
+    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes sig sig-len))
 
 foreign export ccall "slhdsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64

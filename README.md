@@ -172,10 +172,23 @@ is empty bytes, which Python counts as false, so call it and do not test what it
 
 There is no export that makes a key or signs: signing has had no constant-time review, a limit of this port, so it is for testing only. HashSLH-DSA is in the library and not exported yet.
 
-`conformance/routes/` holds 54 cases for the kit's `exports` step: a valid signature for each of
-the twelve sets from NIST's ACVP vectors, and 42 to refuse, ACVP's altered signatures and messages and
-inputs of the wrong length among them. `conformance/routes.py` makes them. OpenSSL 3.5.5 accepts and
-refuses the same ones (2026-12-24).
+`conformance/routes/` holds 69 cases for the kit's `exports` step, made by `conformance/routes.py`: a
+valid signature for each of the twelve sets from NIST's ACVP vectors, and 57 to refuse. Those are
+ACVP's altered signatures and messages, inputs of the wrong length, keys and signatures of all
+zeros or all ones, and bytes moved between the context and the message.
+OpenSSL 3.5.5 accepts and refuses the same ones (2026-12-25).
+
+| What is wrong | Code |
+| --- | --- |
+| the parameter set's name is unknown, of any length | 2 |
+| the public key's length is not the set's | 3 |
+| the context is over 255 bytes | 4 |
+| the signature's length is not the set's | 5 |
+| every length is right and the signature does not verify, whatever its bytes | 1 |
+
+Where several of 2 to 5 hold, the lowest is given. Each input is copied before any is used, so two
+arguments that are the same memory, or overlap, change nothing; that is by reading
+(cinch-bindings' `route/lent`), and no case tests it.
 
 ## Speed
 

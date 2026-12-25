@@ -61,6 +61,12 @@ def cases(best):
     for (s, reason), (source, v) in sorted(best.items()):
         if reason != 'valid' and s in ALTERED:
             yield f'{s} {reason}', source, v, BAD_SIGNATURE if 'too' in reason else NOT_VERIFIED
+    for s in ALTERED:
+        source, (name, key, msg, ctx, sig) = best[s, 'valid']
+        yield f'{s} signature all zeros', source, [name, key, msg, ctx, bytes(len(sig))], NOT_VERIFIED
+        yield f'{s} signature all ones', source, [name, key, msg, ctx, b'\xff' * len(sig)], NOT_VERIFIED
+        yield f'{s} public key all zeros', source, [name, bytes(len(key)), msg, ctx, sig], NOT_VERIFIED
+        yield f'{s} public key and signature all zeros', source, [name, bytes(len(key)), msg, ctx, bytes(len(sig))], NOT_VERIFIED
     source, (name, key, msg, ctx, sig) = best[BASE, 'valid']
     other = best[OTHER, 'valid'][1]
     for what, v, code in (
@@ -81,7 +87,14 @@ def cases(best):
             ('signature one byte short', [name, key, msg, ctx, sig[:-1]], BAD_SIGNATURE),
             ('signature one byte long', [name, key, msg, ctx, sig + b'\0'], BAD_SIGNATURE),
             (f'signature of {OTHER}', [name, key, msg, ctx, other[4]], BAD_SIGNATURE),
-            ('every input empty', [b''] * 5, NO_SET)):
+            ('every input empty', [b''] * 5, NO_SET),
+            ('context moved into the message', [name, key, ctx + msg, b'', sig], NOT_VERIFIED),
+            ('last byte of the context moved to the message', [name, key, ctx[-1:] + msg, ctx[:-1], sig], NOT_VERIFIED),
+            ('context longer than 255 and signature short', [name, key, msg, bytes(256), sig[:-1]], BAD_CONTEXT),
+            ('public key and signature both short', [name, key[:-1], msg, ctx, sig[:-1]], BAD_KEY),
+            ('signature given as the key too', [name, sig, msg, ctx, sig], BAD_KEY),
+            ('signature given as the message too', [name, key, sig, ctx, sig], NOT_VERIFIED),
+            ('signature of 64 KiB', [name, key, msg, ctx, bytes(1 << 16)], BAD_SIGNATURE)):
         yield f'{BASE} {what}', source, v, code
 
 
