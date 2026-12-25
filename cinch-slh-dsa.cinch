@@ -1,0 +1,55 @@
+-- | cinch-slh-dsa called from Rust and Python (cinch-ports' docs/callable.md): SLH-DSA (FIPS 205)
+-- signature verification, the pure interface, through cinch-bindings' rust and python routes. A
+-- thin wrapper over slh-dsa/dsa. HashSLH-DSA is not exported.
+--
+-- Verification only: signing is for testing only until its constant-time review is done (README,
+-- "Constant time"), so no export makes a key or a signature.
+--
+-- `verify` takes five byte strings the caller lends, each a pointer and its length (route/lent):
+-- the parameter set by its standard name (such as "SLH-DSA-SHA2-128s", one of FIPS 205's twelve), the encoded
+-- public key, the message, the context (empty when there is none) and the signature. It returns
+-- 0 when the signature verifies, and otherwise a negated code:
+--
+-- - 1: every input has the right form, and the signature does not verify;
+-- - 2: no such parameter set;
+-- - 3: a public key of the wrong length for the set;
+-- - 4: a context over 255 bytes;
+-- - 5: a signature of the wrong length for the set.
+--
+-- With several of 2 to 5 at once, the lowest is returned. From Rust and Python the call succeeds
+-- only for a valid signature, with an empty result; anything else is an Err (Rust) or a raised
+-- CinchError (Python) with the code. So a caller that never looks at the result still cannot take
+-- a bad signature for a good one, as it could if the answer were a number to test. `out` and
+-- `cap` are what the loader and the macro know such an export by; nothing is written there.
+
+import data/bytes as bytes
+import data/string as string
+import route/lent (lent-bytes)
+import slh-dsa/dsa (slh-public-key, slh-verify)
+import slh-dsa/params (SlhParams, slh-params-from-name, slh-signature-size)
+
+-- | The parameter set FIPS 205 gives the name, if it gives it to one.
+parameters-named: Bytes -> Option SlhParams
+parameters-named name = case string/from-bytes name of
+  None -> None
+  Some s -> slh-params-from-name s
+
+-- | 0 when the signature verifies, or the code that says why not.
+code: Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> I64
+code name key msg ctx sig = case parameters-named name of
+  None -> 2
+  Some p -> case slh-public-key p key of
+    Err e -> 3
+    Ok pk ->
+      if bytes/len ctx > 255 then 4
+      else if bytes/len sig == slh-signature-size p then
+        (if slh-verify pk msg ctx sig then 0 else 1)
+      else 5
+
+-- | Whether `signature` is the key's signature of `message` under `context`.
+verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
+verify parameter-set set-len public-key key-len message message-len context context-len signature signature-len out cap =
+  0 - code (lent-bytes parameter-set set-len) (lent-bytes public-key key-len)
+    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes signature signature-len)
+
+foreign export ccall "cinch_slh_dsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64

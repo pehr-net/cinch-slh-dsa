@@ -150,6 +150,32 @@ by verification, not by bytes. The crate offers no pre-hash call this route can 
 python3 ../cinch-ports/run.py crosscheck --target girdwood
 ```
 
+## From Rust and Python
+
+**Written and not yet run**: no crate or wheel has been built from it. `cinch-slh-dsa.cinch` exports
+one function, `verify`, for cinch-bindings' routes (cinch-ports' docs/callable.md):
+
+```python
+import cinch_slh_dsa
+cinch_slh_dsa.verify("SLH-DSA-SHA2-128s", public_key, message, b"", signature)   # raises unless it verifies
+```
+
+```rust
+cinch_slh_dsa::verify("SLH-DSA-SHA2-128s", &public_key, &message, b"", &signature)?;
+```
+
+Only a valid signature returns. Anything else is a `CinchError` or an `Err` whose `code` says which
+of two things happened: 1, the signature does not verify; 2 to 5, an input is malformed (the set's
+name, the key's length, the context's length, the signature's length). A valid signature's result
+is empty bytes, which Python counts as false, so call it and do not test what it returns.
+
+There is no export that makes a key or signs: signing is for testing only until its constant-time review is done, and it has not been started. HashSLH-DSA is in the library and not exported yet.
+
+`conformance/routes/` holds 54 cases for the kit's `exports` step: a valid signature for each of
+the twelve sets from NIST's ACVP vectors, and 42 to refuse, ACVP's altered signatures and messages and
+inputs of the wrong length among them. `conformance/routes.py` makes them. OpenSSL 3.5.5 accepts and
+refuses the same ones (2026-12-24).
+
 ## Speed
 
 Not measured: the port was parked first ("Parked", c2 and c3).
@@ -209,6 +235,7 @@ runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` 
 | `slh-dsa/` | The library: `params` (the twelve sets), `address` (ADRS, full and compressed), `hash` (F, H, T, PRF, PRF_msg, H_msg for both families), `trees` (WOTS+, XMSS, the hypertree, FORS), `dsa` (the API), `util` |
 | `tests/`, `main.cinch` | The suite: sizes and refusals |
 | `conformance/`, `conformance.cinch` | ACVP's vectors flattened (`acvp.py`) and judged (`run.cinch`) |
+| `cinch-slh-dsa.cinch`, `conformance/routes.py`, `conformance/routes/` | What Rust and Python call, and its cases with the script that makes them |
 | `crosscheck.cinch` | The round trip with the crate and pqcrypto |
 | `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
 | `crates/` | The crates route's manifest and lockfile: configuration only |

@@ -2,6 +2,7 @@
  "port": "cinch-slh-dsa",
  "ship": [
   "bench",
+  "cinch-slh-dsa.cinch",
   "compare.cinch",
   "conformance",
   "conformance.cinch",
@@ -15,6 +16,10 @@
   "tests",
   "upstream.json"
  ],
+ "exports": {
+  "module": "cinch-slh-dsa.cinch",
+  "cases": "conformance/routes"
+ },
  "steps": {
   "cinch": {
    "help": "any cinch command in the tree, on the seed compiler, given after --",
@@ -90,7 +95,7 @@
  "sources": {
   "cinch-bindings": {
    "ship": [
-    "project/route"
+    "project"
    ]
   }
  },
