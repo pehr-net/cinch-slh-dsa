@@ -109,7 +109,15 @@ python3 ../cinch-ports/run.py conformance --target girdwood -- '^S .*SHAKE-128f 
 ```
 
 The optional argument selects lines of the flattened vectors (`conformance/acvp.py`:
-`K`/`S`/`V`, the set, the test id). Result on chatg, Stage 3 at `--opt 2`:
+`K`/`S`/`V`, the set, the test id). All of them take 32 minutes in one process, nearly all of it
+signing with the small sets, so run them as shares, each a job with a build folder of its own:
+
+```bash
+CINCH_NEED='pr 1 2G 15' python3 conformance/split.py 6 -- --target barrow
+```
+
+It exits 0 only when no case failed and the shares add up to every case. Result on plain Stage 3
+dd48b4847 at `--opt 2`, six shares of 396 on cinchb and cincha, 2026-12-24, 5 to 6 minutes each:
 
 | group | cases | failed |
 |---|---|---|
