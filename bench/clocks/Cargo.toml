@@ -1,0 +1,16 @@
+# portbench's clocks, linked into the program compare.cinch builds (cinch-ports'
+# portbench/README.md, "Clocks"). The crate holds nothing else.
+[package]
+name = "slh-dsa-clocks"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Standalone: not part of any enclosing workspace.
+[workspace]
+
+[lib]
+name = "slh_dsa_clocks"
+
+[profile.release]
+panic = "abort"
