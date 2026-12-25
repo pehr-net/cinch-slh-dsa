@@ -54,7 +54,7 @@
    ]
   },
   "conformance": {
-   "help": "ACVP's SLH-DSA vectors judged on a Stage 3 build; argument: a regular expression selecting lines (default all); reads PORT_SRC/acvp",
+   "help": "ACVP's SLH-DSA vectors judged on a Stage 3 build; arguments: a regular expression selecting lines (default all), and a share I/N of them (conformance/split.py runs all N); reads PORT_SRC/acvp",
    "sandbox": "build",
    "script": "steps/conformance.sh"
   },
