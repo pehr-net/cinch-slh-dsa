@@ -20,6 +20,9 @@ Complete means verification.
 - s5. **Not measured:** its speed.
 - s6. **Callable from Rust and Python: verification.** 69 of 69 cases pass from each, 57 of them refusals. The wheel
   and the crate are built and tested, not published ("From Rust and Python").
+  **Large messages are untested and may end the process:** the largest tried is 7,856
+  bytes, and the bindings' copy of a caller's bytes was found to exhaust the stack on
+  an 800 KB input to another port (2026-12-25).
 
 ## What works
 

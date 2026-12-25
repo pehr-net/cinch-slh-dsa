@@ -42,5 +42,8 @@ encoded public key, the message, the context (empty when there is none) and the 
 
 ## Limits
 
+**Large messages are untested.** The largest tried is 7,856 bytes. A much larger one may exhaust the stack and
+end the process, rather than raise an error (found on 2026-12-25; a repair is being written).
+
 The pure interface only: HashSLH-DSA is not offered. One call takes the whole message. The built library is for
 Linux on x86-64. It has had no independent security audit.
