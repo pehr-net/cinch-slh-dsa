@@ -2,5 +2,14 @@
  "suite": "NIST's ACVP vectors for SLH-DSA (FIPS 205): key generation, signing and verification, all twelve parameter sets",
  "passed": 2376,
  "total": 2376,
- "date": "2026-12-25"
+ "date": "2026-12-25",
+ "sections": {
+  "FIPS 205's twelve parameter sets": {
+   "passed": 2376,
+   "total": 2376
+  },
+  "SP 800-230's draft parameter sets, which FIPS 205 doesn't define": {
+   "skipped": 564
+  }
+ }
 }

@@ -10,7 +10,8 @@ all twelve pre-hash functions), plus the internal functions ACVP tests.
 Complete means verification.
 
 - s1. **Built:** key generation, signing and verification for all twelve parameter sets, pure and pre-hash.
-- s2. **Tested:** every NIST vector for FIPS 205 at the pinned release, 2376 cases, none failed; round trips
+- s2. **Tested:** 2,376 of the 2,940 cases in NIST's files at the pinned release, none failed. The other 564 are
+  skipped: they are for draft parameter sets that FIPS 205 does not define ("Conformance"). Also round trips
   with a Rust and a Python library; malformed input.
 - s3. **Proved:** eight claims about the code ("What is proved, and what is tested").
 - s4. **Not reviewed: signing.** Key generation and signing are in the library because the tests and the
@@ -93,8 +94,8 @@ dd48b4847 at `--opt 2`, six shares of 396, 2026-12-25, 5.5 to 6.5 minutes each:
 
 The `-tr1` groups also hold 564 cases, 312 for signing and 252 for verifying, of six "-24" sets, three
 SHA-2 and three SHAKE, of a later draft (SP 800-230 candidates). FIPS 205 does not define those sets, and neither
-this port nor the `slh-dsa` crate has them, so the 2,376 above does not count them; `acvp.py` leaves them out
-and prints how many.
+this port nor the `slh-dsa` crate has them, so `acvp.py` leaves them out, and
+`conformance/result.json` records them as skipped: 2,376 of NIST's 2,940 cases run, and all 2,376 pass.
 
 ## Round trip
 
