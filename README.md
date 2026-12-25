@@ -159,7 +159,9 @@ arguments that are the same memory, or overlap, change nothing; that is by readi
 ## Speed
 
 `compare` times key generation, signing and verification of six parameter sets, all in one process, against
-RustCrypto's `slh-dsa` crate and PyPI's `pqcrypto`. A verification case is ten verifications. **No figures
+RustCrypto's `slh-dsa` crate and PyPI's `pqcrypto`. A verification case is ten verifications. It follows the kit's reviewed
+method (cinch-ports' portbench/README.md, "Integrity"): ten launches, a warm-up round in each, and the CPU's
+time beside the wall's. **No figures
 yet:** a first run, on a machine doing other work, found this port slower than both in every case. The timing
 on an otherwise idle machine is still to come, and its figures will stand here.
 
@@ -251,7 +253,7 @@ Numbers are items of the Cinch Patch Series' friction log (cinch-patch-series, `
 | `conformance/`, `conformance.cinch` | ACVP's vectors flattened (`acvp.py`) and judged (`run.cinch`) |
 | `cinch-slh-dsa.cinch`, `package.toml`, `docs/package-readme.md`, `conformance/routes.py`, `conformance/routes/` | What Rust and Python call, the packages' metadata and the page their users read, and the cases with the script that makes them |
 | `crosscheck.cinch` | The round trip with the crate and pqcrypto |
-| `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
+| `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` and `clocks/` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
 | `crates/` | The crates route's manifest and lockfile: configuration only |
 | `steps/`, `port.json` | The kit's steps |
 | `upstream.json`, `upstream-ledger.json` | The pins: ACVP-Server, the crate, pqcrypto; and what each has changed since, with what was decided |
