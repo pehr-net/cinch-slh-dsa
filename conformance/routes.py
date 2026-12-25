@@ -8,8 +8,8 @@ byte strings its cases name, one file each and each written once. The kit's `exp
 the cases from Rust and Python alike and writes result.json beside them.
 
 The form is the kit's (cinch-ports README, m11). A case's `args` are `verify`'s: parameter set,
-public key, message, context, signature. It must succeed with an empty result (`output_len` 0) or
-be refused with `error`, the code cinch-slh-dsa.cinch documents. `from`, which the kit does not read, is
+public key, message, context, signature. It must be accepted or be
+refused with `error`, the code cinch-slh-dsa.cinch documents. `from`, which the kit does not read, is
 the ACVP test the case is, or is made from by the one change its name says.
 """
 import hashlib
@@ -113,7 +113,7 @@ def main():
             file = f'{field}-{hashlib.sha256(value).hexdigest()[:12]}.bin'
             (out / file).write_bytes(value)
             args.append({'file': file})
-        answer = {'error': code} if code else {'output_len': 0, 'output_sha256': hashlib.sha256(b'').hexdigest()}
+        answer = {'error': code} if code else {'accepted': True}
         listed.append({'name': name.replace(' - ', ' ').replace(',', '').replace(' ', '-'), 'export': 'verify', 'args': args, **answer, 'from': source})
     if len({c['name'] for c in listed}) != len(listed):
         sys.exit('two cases of one name')

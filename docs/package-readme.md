@@ -27,8 +27,8 @@ The arguments are the parameter set (one of the twelve FIPS 205 names, such as `
 encoded public key, the message, the context (empty when there is none) and the signature.
 
 **Only a valid signature returns.** Anything else raises `CinchError` (Python) or gives
-`Err(Error { code })` (Rust). A valid signature's result is empty bytes, which Python counts as
-false, so call `verify` and do not test what it returns.
+`Err(Error { code })` (Rust). A valid signature gives `None` in Python and
+`Ok(())` in Rust, so there is no answer to test, only the call to make.
 
 ## Codes
 

@@ -167,8 +167,8 @@ cinch_slh_dsa::verify("SLH-DSA-SHA2-128s", &public_key, &message, b"", &signatur
 
 Only a valid signature returns. Anything else is a `CinchError` or an `Err` whose `code` says which
 of two things happened: 1, the signature does not verify; 2 to 5, an input is malformed (the set's
-name, the key's length, the context's length, the signature's length). A valid signature's result
-is empty bytes, which Python counts as false, so call it and do not test what it returns.
+name, the key's length, the context's length, the signature's length). A valid signature gives
+`None` in Python and `Ok(())` in Rust: there is no answer to test, only the call to make.
 
 There is no export that makes a key or signs: signing has had no constant-time review, a limit of this port, so it is for testing only. HashSLH-DSA is in the library and not exported yet.
 

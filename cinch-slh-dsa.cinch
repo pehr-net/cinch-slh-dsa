@@ -6,8 +6,8 @@
 -- "Constant time"), so no export makes a key or a signature.
 --
 -- `verify` takes five byte strings the caller lends, each a pointer and its length (route/lent):
--- the parameter set by its standard name (such as "SLH-DSA-SHA2-128s", one of FIPS 205's twelve), the encoded
--- public key, the message, the context (empty when there is none) and the signature. It returns
+-- the parameter set by its standard name (one of FIPS 205's twelve, such as
+-- "SLH-DSA-SHA2-128s"), the encoded public key, the message, the context (empty when there is none) and the signature. It returns
 -- 0 when the signature verifies, and otherwise a negated code:
 --
 -- - 1: every input has the right form, and the signature does not verify;
@@ -17,15 +17,13 @@
 -- - 5: a signature of the wrong length for the set.
 --
 -- With several of 2 to 5 at once, the lowest is returned. From Rust and Python the call succeeds
--- only for a valid signature, with an empty result; anything else is an Err (Rust) or a raised
+-- only for a valid signature, giving Ok(()) or None; anything else is an Err (Rust) or a raised
 -- CinchError (Python) with the code. So a caller that never looks at the result still cannot take
--- a bad signature for a good one, as it could if the answer were a number to test. `out` and
--- `cap` are what the loader and the macro know such an export by; nothing is written there.
+-- a bad signature for a good one, as it could if the answer were a number to test.
 
 import data/bytes as bytes
-import data/machine (wrapping-sub-i64)
 import data/string as string
-import route/lent (lent-bytes)
+import route/lent (lent-bytes, refused)
 import slh-dsa/dsa (slh-public-key, slh-verify)
 import slh-dsa/params (SlhParams, slh-params-from-name, slh-signature-size)
 
@@ -48,9 +46,10 @@ code name key msg ctx sig = case parameters-named name of
       else 5
 
 -- | Whether `sig` is the key's signature of `message` under `context`.
-verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
-verify parameter-set set-len public-key key-len message message-len context context-len sig sig-len out cap =
-  wrapping-sub-i64 0 (code (lent-bytes parameter-set set-len) (lent-bytes public-key key-len)
-    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes sig sig-len))
+verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> { status: I64 | status <= 0 }
+verify set-name set-name-len public-key key-len message message-len context context-len sig sig-len =
+  let why = code (lent-bytes set-name set-name-len) (lent-bytes public-key key-len)
+        (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes sig sig-len)
+  in if why == 0 then 0 else refused why
 
-foreign export ccall "slhdsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
+foreign export ccall "slhdsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> { status: I64 | status <= 0 }
