@@ -5,7 +5,7 @@ SLH-DSA, the stateless hash-based signature of FIPS 205, in Cinch: all twelve pa
 deterministic) and verification, through the pure interface and the pre-hash one (HashSLH-DSA,
 all twelve pre-hash functions), plus the internal functions ACVP tests.
 
-## Status (2026-12-24)
+## Status (2026-12-25)
 
 Complete means verification.
 
@@ -18,8 +18,8 @@ Complete means verification.
   independent of the secrets. Do not use them with real keys. They are not exported to Rust or Python.
   That is a stated limit of the port ("Constant time").
 - s5. **Not measured:** its speed.
-- s6. **Not run yet: calling it from Rust and Python.** `verify` is written for both, and no package has been
-  built ("From Rust and Python").
+- s6. **Callable from Rust and Python: verification.** 69 of 69 cases pass from each, 57 of them refusals. The wheel
+  and the crate are built and tested, not published ("From Rust and Python").
 
 ## What works
 
@@ -109,9 +109,10 @@ python3 ../cinch-ports/run.py crosscheck
 
 ## From Rust and Python
 
-**Written and not yet run**: no crate or wheel has been built from it. `cinch-slh-dsa.cinch` exports
-one function, `verify`, for the crate and the wheel the kit's `package` step builds from `package.toml`
-(cinch-ports' README, m11):
+`cinch-slh-dsa.cinch` exports one function, `verify`, for the crate and the wheel the kit's `package`
+step builds from `package.toml` (cinch-ports' README, m11). Each was installed offline, with no Cinch
+compiler present, and gave the right answer to all 69 cases below, leaking nothing (2026-12-25, Linux
+on x86-64; `conformance/routes/result.json`). Neither is published:
 
 ```python
 import cinch_slh_dsa
