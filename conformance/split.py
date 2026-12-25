@@ -8,8 +8,8 @@ Runs from the port's checkout, with the environment run.py takes
 every share ended well, none failed a case, and the shares add up to every case chosen.
 
 Given no REGEX, and once every share has its verdict and they add up, it writes the counts to
-conformance/result.json, in the kit's form (cinch-ports' registry.py), failures included. One share
-or a selection never does: it is not the suite.
+conformance/result.json, in the kit's form (cinch-ports' registry.py), failures included, with the
+commit they ran on. Shares of different commits, one share or a selection never do: they are not the suite.
 """
 import datetime
 import json
@@ -25,9 +25,16 @@ def read(text):
     return tuple(int(x) for m in got for x in m.groups()) if all(got) else None
 
 
-def result_of(passed, total):
+def ran_on(text):
+    """The port's commit a share ran on, or None where its output names none."""
+    got = re.search(r'^port commit: (\S+)$', text, re.M)
+    return got and got[1]
+
+
+def result_of(passed, total, commit):
     return {'suite': "NIST's ACVP vectors for SLH-DSA (FIPS 205): key generation, signing and verification, all twelve parameter sets",
-            'passed': passed, 'total': total, 'date': datetime.datetime.now().astimezone().date().isoformat()}
+            'passed': passed, 'total': total, 'date': datetime.datetime.now().astimezone().date().isoformat(),
+            **({'port_commit': commit} if commit else {})}
 
 
 def main():
@@ -46,9 +53,11 @@ def main():
                 [sys.executable, '../cinch-ports/run.py', *run_args, 'conformance', '--', pattern, f'{i}/{n}'],
                 stdout=out, stderr=subprocess.STDOUT)))
     good, judged, passed, failed, chosen = True, True, 0, 0, set()
+    commits = set()
     for log, job in jobs:
         code = job.wait()
         got = read(log.read_text())
+        commits.add(ran_on(log.read_text()))
         ended = code == 0 and got is not None and got[0] == got[2] + got[3]
         print(f'{log}: exit {code}, ' + (f'{got[2]} passed, {got[3]} failed' if got else 'no verdict'))
         good &= ended
@@ -57,8 +66,11 @@ def main():
             passed, failed, chosen = passed + got[2], failed + got[3], chosen | {got[1]}
     whole = chosen == {passed + failed}
     print(f'{passed} passed, {failed} failed, of {"/".join(map(str, sorted(chosen))) or "?"} chosen')
-    if judged and whole and pattern == '.':
-        pathlib.Path('conformance/result.json').write_text(json.dumps(result_of(passed, passed + failed), indent=1) + '\n')
+    if len(commits) > 1:
+        print(f'the shares ran on different commits, so they are not one result: {", ".join(sorted(map(str, commits)))}')
+        good = False
+    elif judged and whole and pattern == '.':
+        pathlib.Path('conformance/result.json').write_text(json.dumps(result_of(passed, passed + failed, *commits), indent=1) + '\n')
         print('wrote conformance/result.json')
     sys.exit(0 if good and whole and passed and not failed else 1)
 
