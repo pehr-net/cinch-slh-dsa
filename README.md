@@ -73,7 +73,8 @@ signing with the small sets, so run them as shares, each a job with a build fold
 python3 conformance/split.py 6
 ```
 
-It exits 0 only when no case failed and the shares add up to every case. Result on plain Stage 3
+It exits 0 only when no case failed and the shares add up to every case, and writes the counts to
+`conformance/result.json` for the ports' results page. Result on plain Stage 3
 dd48b4847 at `--opt 2`, six shares of 396, 2026-12-24, 5 to 6 minutes each:
 
 | group | cases | failed |
