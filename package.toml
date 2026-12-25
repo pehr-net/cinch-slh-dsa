@@ -1,0 +1,31 @@
+# cinch-slh-dsa as a Cinch package: Cinch's own manifest (schema 2). The version is the repository's one
+# number: a release moves it here and nowhere else.
+#
+# `modules` names none: a program's modules are found from its imports, and the seed compiler
+# refuses a manifest without the key.
+schema = 2
+name = "pehr-net/cinch-slh-dsa"
+version = "0.1.0"
+description = "SLH-DSA (FIPS 205) signature verification, written in Cinch"
+license = "Apache-2.0"
+license-file = "LICENSE"
+modules = []
+
+# What the kit's `package` step reads for the wheel and the crate (cinch-bindings'
+# project/README.md, "Publishing to PyPI and crates.io"). Cinch's tools ignore this table.
+[publish]
+readme = "docs/package-readme.md"
+notices = ["NOTICE"]
+authors = ["Pehr Anderson"]
+# crates.io takes at most five keywords; PyPI takes them all.
+keywords = ["slh-dsa", "fips205", "signature", "post-quantum", "cinch"]
+categories = ["cryptography"]
+# PyPI's trove classifiers, licence ones excepted: the licence is an SPDX expression.
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Security :: Cryptography",
+]
+requires-python = ">=3.9"
