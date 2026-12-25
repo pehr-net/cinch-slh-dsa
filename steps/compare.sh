@@ -3,6 +3,8 @@
 # Python"), pqcrypto from the fetched wheel (steps/python-path.sh), run under bench/compare.py,
 # which writes the run's record to PORT_OUT for the driver to bring back into bench/results/
 # (port.json, step "compare"). `quick` as the argument: a two-round trial instead, no record.
+# Other arguments go to compare.py: `--launches N` and `--rounds N` make a shorter trial, whose
+# record stays preliminary.
 set -eo pipefail
 . steps/python-path.sh
 entry=compare.cinch
@@ -13,5 +15,5 @@ exe="$out/$(basename "$entry" .cinch)"
 [ -x "$exe" ] || { echo "$entry: build failed"; exit 1; }
 if [ "${1:-}" = quick ]; then exec "$exe" quick; fi
 python3 -I bench/compare.py "$exe" --site "$PYTHONPATH" --record "$PORT_OUT/record.json" \
-  --machine "$PORT_MACHINE" --compiler-tree "$CINCH_STAGE3_TREE" --patches "$CINCH_PATCHES" \
-  --port-commit "$PORT_COMMIT" --opt 2 --lto thin
+  --machine "$PORT_MACHINE" ${PORT_HOST:+--host "$PORT_HOST"} --compiler-tree "$CINCH_STAGE3_TREE" --patches "$CINCH_PATCHES" \
+  --port-commit "$PORT_COMMIT" --opt 2 --lto thin "$@"

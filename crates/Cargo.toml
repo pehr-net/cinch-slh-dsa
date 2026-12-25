@@ -24,7 +24,13 @@ cinch-route-macros = { path = "../project/route/macros" }
 # Apache-2.0 OR MIT. RustCrypto's SLH-DSA, the Rust competitor (upstream.json
 # rustcrypto-slh-dsa): pure Rust, its hashes from RustCrypto's sha2 and sha3/shake.
 slh-dsa = "=0.2.0"
+# Ours. The clocks around each timed call.
+slh-dsa-clocks = { path = "../bench/clocks" }
 
 # A panic must never unwind into Cinch.
 [profile.release]
 panic = "abort"
+# Cargo's fullest optimisation for a release, so the comparison sets this port's ThinLTO build
+# against the best build of the Rust side (portbench/README.md, "Integrity").
+lto = "fat"
+codegen-units = 1

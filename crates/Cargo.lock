@@ -41,6 +41,7 @@ dependencies = [
  "cinch-route",
  "cinch-route-macros",
  "slh-dsa",
+ "slh-dsa-clocks",
 ]
 
 [[package]]
@@ -295,6 +296,10 @@ dependencies = [
  "typenum",
  "zerocopy",
 ]
+
+[[package]]
+name = "slh-dsa-clocks"
+version = "0.1.0"
 
 [[package]]
 name = "spki"

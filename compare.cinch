@@ -4,8 +4,8 @@
 -- bench/python.cinch). Built on Stage 3 with both routes and run by bench/compare.py
 -- (port.json, step "compare"). cinch-ml-dsa's compare.cinch, its pattern copied.
 --
--- The cases, each one call per library per round, timed by the runtime's monotonic clock
--- around that call, so no library pays process start-up:
+-- The cases, each one call per library per round, timed around that one call by portbench's
+-- clocks (bench/clocks), so no library pays process start-up:
 --
 --   keygen/P   one key pair. This library and the crate from three fixed n-byte seeds
 --              (FIPS 205 slh_keygen_internal); pqcrypto from the operating system's randomness,
@@ -20,8 +20,10 @@
 -- verifies with this library's key, so all three do the same work. A case's answer is the
 -- count of its calls that succeeded (a key of the right length, a signature this library
 -- verifies, a verification that accepts), so every library must answer the same.
--- Prints one line per case, library and round: case, library, nanoseconds, answer. The rounds
--- interleave the libraries, so a disturbance on the machine reaches all of them.
+-- Prints one line per case, library and round: case, library, wall nanoseconds, the calling
+-- thread's CPU nanoseconds, the process's, the CPU before and after the call, and the answer.
+-- The rounds interleave the libraries, so a disturbance on the machine reaches all of them. A
+-- launch makes 11, or what PORTBENCH_ROUNDS says.
 --
 -- Arguments, for the runs that are not timed:
 --
@@ -34,6 +36,7 @@
 import bench/python (py-keygen, py-sign, py-verify)
 import bench/rust (rs-keygen, rs-sig-bytes, rs-sig-from, rs-sign, rs-verify, rs-vk-from)
 import data/bytes as bytes
+import data/nat as nat
 import data/option (is-some)
 import data/option as option
 import data/result (Result)
@@ -46,11 +49,16 @@ import slh-dsa/dsa (SlhPublicKey, slh-keygen-internal, slh-private-key, slh-priv
 import slh-dsa/params (SlhParams, SlhSha2128f, SlhSha2128s, SlhSha2256s, SlhShake128f, SlhShake128s, SlhShake256s, param-n, slh-params-name, slh-public-key-size)
 import slh-dsa/util (put-u8, u64-of)
 
-foreign import ccall "cinch_clock_monotonic_ns" now-ns: [IO] I64
+-- portbench's clocks, from bench/clocks (cinch-ports' portbench/README.md, "Clocks").
+foreign import ccall "portbench_wall_ns" now-ns: [IO] I64
+foreign import ccall "portbench_thread_cpu_ns" thread-cpu-ns: [IO] I64
+foreign import ccall "portbench_process_cpu_ns" process-cpu-ns: [IO] I64
+foreign import ccall "portbench_cpu" cpu-now: [IO] I64
+foreign import ccall "slh_dsa_clocks::rounds" rounds-from: I64 -> [IO] I64
 
 -- | The rounds run: the first warms the caches and the libraries' code.
-rounds-wanted: Nat
-rounds-wanted = 21
+rounds-default: I64
+rounds-default = 11
 
 -- | The rounds and the sets of a quick run.
 quick-rounds: Nat
@@ -73,9 +81,27 @@ say s = ioWrite (string/to-bytes (string/concat s "\n"))
 cat3: String -> String -> String -> String
 cat3 a b c = string/concat a (string/concat b c)
 
-line: String -> String -> I64 -> I64 -> [IO] Unit
-line kase name ns answer =
-  say (cat3 kase " " (cat3 name " " (cat3 (string/from-i64 ns) " " (string/from-i64 answer))))
+-- | One timed call: `work` between the clock reads, then `check` on what it returned, untimed,
+-- for the case's answer. The CPU clocks are read outside the wall clock, so their own cost
+-- stays out of the wall time. Gives back what `work` returned.
+timed: String -> String -> (Unit -> [IO] a) -> (a -> [IO] I64) -> [IO] a
+timed kase name work check = do
+  c0 <- cpu-now
+  p0 <- process-cpu-ns
+  h0 <- thread-cpu-ns
+  t0 <- now-ns
+  got <- work ()
+  t1 <- now-ns
+  h1 <- thread-cpu-ns
+  p1 <- process-cpu-ns
+  c1 <- cpu-now
+  answer <- check got
+  _ <- say (cat3 (cat3 kase " " name) " " (cat3 (numbers (wrapping-sub-i64 t1 t0) (wrapping-sub-i64 h1 h0) (wrapping-sub-i64 p1 p0)) " " (numbers c0 c1 answer)))
+  got
+
+-- | Three numbers with a space between.
+numbers: I64 -> I64 -> I64 -> String
+numbers a b c = cat3 (string/from-i64 a) " " (cat3 (string/from-i64 b) " " (string/from-i64 c))
 
 -- | n bytes of a fixed pattern starting at s.
 pattern: Nat -> Nat -> Bytes
@@ -180,73 +206,62 @@ take h = do
 round-set: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Held -> Held -> Held -> [IO] Unit
 round-set p pkb skb seeds-a seeds-b seeds-c rk rvk rsig = do
   let tag = short-name p
-  -- keygen
-  t0 <- now-ns
-  a <- cinch-keygen p seeds-a seeds-b seeds-c
-  t1 <- now-ns
-  _ <- line (string/concat "keygen/" tag) "cinch-slh-dsa" (wrapping-sub-i64 t1 t0) a
-  b <- with-bytes seeds-a (\x -> with-bytes seeds-b (\y -> with-bytes seeds-c (\z -> do
-    u0 <- now-ns
-    k <- rs-keygen p x y z
-    u1 <- now-ns
-    ok <- held-ok k
-    _ <- release k
-    _ <- failed-call
-    _ <- line (string/concat "keygen/" tag) "slh-dsa-rs" (wrapping-sub-i64 u1 u0) (one-if ok)
-    one-if ok)))
-  v0 <- now-ns
-  pair <- py-keygen p
-  v1 <- now-ns
+  let keygen = string/concat "keygen/" tag
+  let sign = string/concat "sign/" tag
+  let verify = string/concat "verify/" tag
+  _ <- timed keygen "cinch-slh-dsa" (\u -> cinch-keygen p seeds-a seeds-b seeds-c) answer-is
+  _ <- with-bytes seeds-a (\x -> with-bytes seeds-b (\y -> with-bytes seeds-c (\z -> do
+    _ <- timed keygen "slh-dsa-rs" (\u -> rs-keygen p x y z) done
+    ())))
+  _ <- timed keygen "pqcrypto-py" (\u -> py-keygen p) (\pair -> py-pair-ok p pair)
+  sig <- timed sign "cinch-slh-dsa" (\u -> cinch-sign p skb) (\s -> signed p pkb s)
+  none <- held-none
+  _ <- with-bytes message (\m -> with-bytes empty (\c -> do
+    _ <- timed sign "slh-dsa-rs" (\u -> rs-sign p rk m c none) (\h -> rs-signed p pkb h)
+    ()))
+  _ <- release none
+  _ <- with-bytes skb (\k -> with-bytes message (\m -> with-bytes empty (\c -> do
+    _ <- timed sign "pqcrypto-py" (\u -> py-sign p k m c) (\h -> py-signed p pkb h)
+    ())))
+  -- verify, of this library's signature
+  _ <- timed verify "cinch-slh-dsa" (\u -> cinch-verify p pkb sig) answer-is
+  _ <- with-bytes message (\m -> with-bytes empty (\c -> do
+    _ <- timed verify "slh-dsa-rs" (\u -> rs-verify-n p rvk m c rsig verify-reps 0) answer-is
+    ()))
+  with-bytes pkb (\k -> with-bytes message (\m -> with-bytes sig (\s -> with-bytes empty (\c -> do
+    _ <- timed verify "pqcrypto-py" (\u -> py-verify-n p k m s c verify-reps 0) answer-is
+    ()))))
+
+-- | The answer of a workload that counts its own successes.
+answer-is: I64 -> [IO] I64
+answer-is n = n
+
+signed: SlhParams -> Bytes -> Bytes -> [IO] I64
+signed p pkb sig = one-if (verifies p pkb sig)
+
+-- | Whether the crate's signature, released here, verifies in this library.
+rs-signed: SlhParams -> Bytes -> Held -> [IO] I64
+rs-signed p pkb h = do
+  v <- rs-sig-bytes p h
+  _ <- release h
+  got <- take v
+  _ <- failed-call
+  signed p pkb got
+
+py-signed: SlhParams -> Bytes -> Held -> [IO] I64
+py-signed p pkb h = do
+  got <- take h
+  _ <- failed-call
+  signed p pkb got
+
+-- | Whether pqcrypto's key pair, released here, holds a public key of the right length.
+py-pair-ok: SlhParams -> Held -> [IO] I64
+py-pair-ok p pair = do
   pk-h <- py-item pair 0
   _ <- release pair
-  py-pk <- take pk-h
+  pk <- take pk-h
   _ <- failed-call
-  _ <- line (string/concat "keygen/" tag) "pqcrypto-py" (wrapping-sub-i64 v1 v0) (one-if (bytes/len py-pk == slh-public-key-size p))
-  -- sign
-  s0 <- now-ns
-  sig <- cinch-sign p skb
-  s1 <- now-ns
-  _ <- line (string/concat "sign/" tag) "cinch-slh-dsa" (wrapping-sub-i64 s1 s0) (one-if (verifies p pkb sig))
-  none <- held-none
-  rs-n <- with-bytes message (\m -> with-bytes empty (\c -> do
-    w0 <- now-ns
-    h <- rs-sign p rk m c none
-    w1 <- now-ns
-    v <- rs-sig-bytes p h
-    _ <- release h
-    got <- take v
-    _ <- failed-call
-    let n = one-if (verifies p pkb got)
-    _ <- line (string/concat "sign/" tag) "slh-dsa-rs" (wrapping-sub-i64 w1 w0) n
-    n))
-  _ <- release none
-  py-n <- with-bytes skb (\k -> with-bytes message (\m -> with-bytes empty (\c -> do
-    x0 <- now-ns
-    h <- py-sign p k m c
-    x1 <- now-ns
-    got <- take h
-    _ <- failed-call
-    let n = one-if (verifies p pkb got)
-    _ <- line (string/concat "sign/" tag) "pqcrypto-py" (wrapping-sub-i64 x1 x0) n
-    n)))
-  -- verify, of this library's signature
-  y0 <- now-ns
-  c-ok <- cinch-verify p pkb sig
-  y1 <- now-ns
-  _ <- line (string/concat "verify/" tag) "cinch-slh-dsa" (wrapping-sub-i64 y1 y0) c-ok
-  r-ok <- with-bytes message (\m -> with-bytes empty (\c -> do
-    z0 <- now-ns
-    n <- rs-verify-n p rvk m c rsig verify-reps 0
-    z1 <- now-ns
-    _ <- line (string/concat "verify/" tag) "slh-dsa-rs" (wrapping-sub-i64 z1 z0) n
-    n))
-  p-ok <- with-bytes pkb (\k -> with-bytes message (\m -> with-bytes sig (\s -> with-bytes empty (\c -> do
-    q0 <- now-ns
-    n <- py-verify-n p k m s c verify-reps 0
-    q1 <- now-ns
-    _ <- line (string/concat "verify/" tag) "pqcrypto-py" (wrapping-sub-i64 q1 q0) n
-    n))))
-  ()
+  one-if (bytes/len pk == slh-public-key-size p)
 
 #[decreases(left)]
 rounds: SlhParams -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes -> Held -> Held -> Held -> Nat -> [IO] Unit
@@ -412,7 +427,9 @@ usage = do
 
 chosen: List String -> [IO] Int
 chosen words = case words of
-  Nil -> run-sets sets rounds-wanted
+  Nil -> do
+    wanted <- rounds-from rounds-default
+    run-sets sets (if 0 <= wanted then nat/from-i64 wanted else 0)
   Cons "quick" Nil -> run-sets quick-sets quick-rounds
   Cons "calls" (Cons op (Cons lib (Cons set (Cons n Nil)))) ->
     if known op ["keygen", "sign", "verify"] && known lib ["cinch-slh-dsa", "slh-dsa-rs", "pqcrypto-py"]

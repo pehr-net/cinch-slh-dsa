@@ -2,53 +2,49 @@
 
 # cinch-slh-dsa: bench report
 
-**Preliminary.** 1 of these 1 records have not been reviewed for integrity: their figures are the wall-clock time of one call on a shared VM, each record's clock and load given with it.
-
 Every bench record in [bench/results/](../results/), newest first, rendered by portbench render.py (its README says what a record holds and how these figures are computed). A figure is quoted with its machine and compiler, and between implementations only within one run.
 
-## cinch-slh-dsa against slh-dsa-rs: from 1.7x slower (keygen/SHAKE-256s) to 5.4x slower (keygen/SHA2-128s) (time per call, lower is faster): make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message · slh-dsa/compare/2026-12-25T0519-cincha · Preliminary: not reviewed for integrity
+## cinch-slh-dsa against slh-dsa-rs: from 1.5x slower (keygen/SHAKE-128f) to 4.1x slower (verify/SHA2-128s) (time per call, lower is faster): make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message · slh-dsa/compare/2026-12-25T1013-chatg
 
-**Preliminary.** These figures are the wall-clock time of one call on a shared VM (cincha, load 7.6, 7.2, 4.6 at the start of the run; clock: the Cinch runtime's monotonic clock (cinch_clock_monotonic_ns) around one call), and have not been reviewed for integrity.
+Reference: `slh-dsa/compare/2026-12-25T1013-chatg`.
 
-Reference: `slh-dsa/compare/2026-12-25T0519-cincha`.
-
-- Machine: cincha, 8 cores (AMD Ryzen AI 5 340 w/ Radeon 840M, microcode 0xb600037), a KVM guest on wasilla, kernel 7.0.0-48-generic, load 7.6, 7.2, 4.6 at the start
+- Machine: chatg, 12 cores (Intel(R) Core(TM) Ultra X7 358H, microcode 0x11a), a KVM guest on girdwood, kernel 7.0.0-56-generic, load 0.5, 1.2, 2.6 at the start
 - Compiler: Cinch Stage 3 at upstream `dd48b4847` (2026-12-24), unpatched; `--opt 2`, LTO thin
 - Implementations:
-  - cinch-slh-dsa (Cinch): cinch-slh-dsa at `8832b6a89`
+  - cinch-slh-dsa (Cinch): cinch-slh-dsa at `4abad4020`
   - slh-dsa-rs (Rust crate): slh-dsa 0.2.0, cinch-bindings' crates route
   - pqcrypto-py (Python package): pqcrypto 1.0.0, cinch-bindings' pypi route, CPython embedded
 - Upstream: acvp-server v1.1.0.44 `c719d09ba`, rustcrypto-slh-dsa slh-dsa/v0.2.0 `69d25bc5b`, pqcrypto v1.0.0 `d47c464e6`
-- Rounds: 20 measured after 1 warm-up, the implementations interleaved within each; clock: the Cinch runtime's monotonic clock (cinch_clock_monotonic_ns) around one call
-- Run: steal 0.64% of the machine's CPU time; other work kept 5.98 CPUs busy on average
+- Launches: 10, each 10 rounds measured after 1 warm-up, the implementations interleaved within each round; every interval is over the launches; clock: portbench's clocks (clocks.rs) around one call: CLOCK_MONOTONIC as real_time, the calling thread's CPU time as cpu_time, the process's as process_cpu_time
+- Run: steal 0.00% of the machine's CPU time; other work kept 0.01 CPUs busy on average; process CPU time over wall time cinch-slh-dsa 1.00, slh-dsa-rs 1.00, pqcrypto-py 1.00
 - Notes: SHA2 and SHAKE at 128s, 128f and 256s. keygen: one key pair, from three fixed seeds in this library and the crate, from the OS in pqcrypto. sign: one signature of 1 KiB under an empty context by this library's key, deterministic here and in the crate, hedged in pqcrypto. verify: 10 verifications of this library's signature. Answers count the calls that succeeded.
-- Record: [2026-12-25T0519-cincha.json](../results/2026-12-25T0519-cincha.json)
+- Record: [2026-12-25T1013-chatg.json](../results/2026-12-25T1013-chatg.json)
 
-![cinch-slh-dsa against slh-dsa-rs: from 1.7x slower (keygen/SHAKE-256s) to 5.4x slower (keygen/SHA2-128s) (time per call, lower is faster): make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message · slh-dsa/compare/2026-12-25T0519-cincha · Preliminary: not reviewed for integrity](./2026-12-25T0519-cincha.svg)
+![cinch-slh-dsa against slh-dsa-rs: from 1.5x slower (keygen/SHAKE-128f) to 4.1x slower (verify/SHA2-128s) (time per call, lower is faster): make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message · slh-dsa/compare/2026-12-25T1013-chatg](./2026-12-25T1013-chatg.svg)
 
 Each round is a faint dot and each median a large one with its 95% interval; the axis is logarithmic.
 
-**make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message, `slh-dsa/compare/2026-12-25T0519-cincha`: time per call in milliseconds, and Cinch's time over each other's.** Cinch is faster than slh-dsa-rs in 0 of 18 cases and slower in 18; faster than pqcrypto-py in 0 of 18 cases and slower in 18. A time is the median of the rounds; a ratio is the median of the rounds paired, and below 1 Cinch is faster.
+**make keys, sign and verify with SLH-DSA (FIPS 205), a 1 KiB message, `slh-dsa/compare/2026-12-25T1013-chatg`: time per call in milliseconds, and Cinch's time over each other's.** Cinch is faster than slh-dsa-rs in 0 of 18 cases and slower in 18; faster than pqcrypto-py in 0 of 18 cases and slower in 18. A time is the median of 10 launches' medians, each over 10 rounds; a ratio is each launch's median of its rounds paired, then the median over launches, and below 1 Cinch is faster.
 
 | case: what it times | cinch-slh-dsa, ms per call | slh-dsa-rs, ms per call | Cinch / slh-dsa-rs, time ratio, below 1 = Cinch faster | pqcrypto-py, ms per call | Cinch / pqcrypto-py, time ratio, below 1 = Cinch faster |
 |---|---|---|---|---|---|
-| make one key pair (SHA-2, 128-bit, small signatures) (keygen/SHA2-128s) | 135 | 24.7 | 5.38 | 35.2 | 3.84 |
-| sign a 1 KiB message once (SHA-2, 128-bit, small signatures) (sign/SHA2-128s) | 1002 | 189 | 5.10 | 302 | 3.53 |
-| verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, small signatures) (verify/SHA2-128s) | 10.6 | 2.09 | 5.14 | 2.81 | 3.60 |
-| make one key pair (SHA-2, 128-bit, fast signing) (keygen/SHA2-128f) | 1.72 | 0.381 | 3.98 | 0.531 | 2.95 |
-| sign a 1 KiB message once (SHA-2, 128-bit, fast signing) (sign/SHA2-128f) | 40.1 | 7.59 | 4.19 | 9.93 | 3.20 |
-| verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, fast signing) (verify/SHA2-128f) | 20.9 | 4.65 | 4.14 | 6.79 | 3.13 |
-| make one key pair (SHA-2, 256-bit, small signatures) (keygen/SHA2-256s) | 88.4 | 20.3 | 4.12 | 27.9 | 3.04 |
-| sign a 1 KiB message once (SHA-2, 256-bit, small signatures) (sign/SHA2-256s) | 1509 | 334 | 4.39 | 469 | 2.97 |
-| verify one signature of a 1 KiB message 10 times (SHA-2, 256-bit, small signatures) (verify/SHA2-256s) | 19.4 | 4.03 | 4.41 | 7.18 | 2.80 |
-| make one key pair (SHAKE, 128-bit, small signatures) (keygen/SHAKE-128s) | 215 | 94.8 | 1.92 | 143 | 1.61 |
-| sign a 1 KiB message once (SHAKE, 128-bit, small signatures) (sign/SHAKE-128s) | 1577 | 712 | 1.95 | 1058 | 1.51 |
-| verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, small signatures) (verify/SHAKE-128s) | 15.5 | 6.84 | 1.84 | 8.71 | 1.60 |
-| make one key pair (SHAKE, 128-bit, fast signing) (keygen/SHAKE-128f) | 3.14 | 1.42 | 1.90 | 2.17 | 1.51 |
-| sign a 1 KiB message once (SHAKE, 128-bit, fast signing) (sign/SHAKE-128f) | 71.5 | 33.2 | 2.09 | 42.5 | 1.58 |
-| verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, fast signing) (verify/SHAKE-128f) | 42.9 | 18.9 | 1.99 | 24.8 | 1.63 |
-| make one key pair (SHAKE, 256-bit, small signatures) (keygen/SHAKE-256s) | 164 | 87.9 | 1.74 | 104 | 1.47 |
-| sign a 1 KiB message once (SHAKE, 256-bit, small signatures) (sign/SHAKE-256s) | 2395 | 1230 | 1.89 | 1271 | 1.58 |
-| verify one signature of a 1 KiB message 10 times (SHAKE, 256-bit, small signatures) (verify/SHAKE-256s) | 25.5 | 14.0 | 1.79 | 16.2 | 1.52 |
+| make one key pair (SHA-2, 128-bit, small signatures) (keygen/SHA2-128s) | 53.2 | 13.4 | 3.96 | 14.9 | 3.59 |
+| sign a 1 KiB message once (SHA-2, 128-bit, small signatures) (sign/SHA2-128s) | 414 | 102 | 4.07 | 120 | 3.44 |
+| verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, small signatures) (verify/SHA2-128s) | 4.38 | 1.07 | 4.09 | 1.23 | 3.58 |
+| make one key pair (SHA-2, 128-bit, fast signing) (keygen/SHA2-128f) | 0.808 | 0.216 | 3.74 | 0.239 | 3.37 |
+| sign a 1 KiB message once (SHA-2, 128-bit, fast signing) (sign/SHA2-128f) | 19.8 | 4.92 | 4.00 | 5.52 | 3.59 |
+| verify one signature of a 1 KiB message 10 times (SHA-2, 128-bit, fast signing) (verify/SHA2-128f) | 12.8 | 3.19 | 4.01 | 3.53 | 3.62 |
+| make one key pair (SHA-2, 256-bit, small signatures) (keygen/SHA2-256s) | 52.0 | 14.1 | 3.71 | 16.0 | 3.27 |
+| sign a 1 KiB message once (SHA-2, 256-bit, small signatures) (sign/SHA2-256s) | 788 | 199 | 3.98 | 272 | 2.92 |
+| verify one signature of a 1 KiB message 10 times (SHA-2, 256-bit, small signatures) (verify/SHA2-256s) | 10.6 | 2.87 | 3.68 | 3.59 | 2.96 |
+| make one key pair (SHAKE, 128-bit, small signatures) (keygen/SHAKE-128s) | 102 | 65.8 | 1.55 | 66.2 | 1.54 |
+| sign a 1 KiB message once (SHAKE, 128-bit, small signatures) (sign/SHAKE-128s) | 778 | 500 | 1.56 | 501 | 1.56 |
+| verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, small signatures) (verify/SHAKE-128s) | 7.67 | 4.81 | 1.59 | 4.72 | 1.62 |
+| make one key pair (SHAKE, 128-bit, fast signing) (keygen/SHAKE-128f) | 1.58 | 1.06 | 1.48 | 1.05 | 1.51 |
+| sign a 1 KiB message once (SHAKE, 128-bit, fast signing) (sign/SHAKE-128f) | 37.6 | 24.2 | 1.55 | 24.1 | 1.56 |
+| verify one signature of a 1 KiB message 10 times (SHAKE, 128-bit, fast signing) (verify/SHAKE-128f) | 22.0 | 13.8 | 1.59 | 13.8 | 1.59 |
+| make one key pair (SHAKE, 256-bit, small signatures) (keygen/SHAKE-256s) | 98.1 | 63.9 | 1.54 | 63.2 | 1.55 |
+| sign a 1 KiB message once (SHAKE, 256-bit, small signatures) (sign/SHAKE-256s) | 1201 | 778 | 1.55 | 756 | 1.59 |
+| verify one signature of a 1 KiB message 10 times (SHAKE, 256-bit, small signatures) (verify/SHAKE-256s) | 16.4 | 10.3 | 1.58 | 10.2 | 1.59 |
 
-Every difference is significant at p < 0.001 (Wilcoxon's signed-rank test on the paired ratios, and the 95% interval lies beyond 1 by more than 5%, the spread between separate runs).
+Every difference is significant at p < 0.05 (Wilcoxon's signed-rank test on the paired ratios, and the 95% interval lies beyond 1 by more than 5%, the spread between separate runs).
