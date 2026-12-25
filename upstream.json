@@ -15,9 +15,9 @@
    "reads": {
     "gen-val/json-files/SLH-DSA-keyGen-FIPS205/": "steps/fetch.sh fetches internalProjection.json; conformance/acvp.py reads it",
     "gen-val/json-files/SLH-DSA-sigGen-FIPS205/": "the same",
-    "gen-val/json-files/SLH-DSA-sigVer-FIPS205/": "the same",
+    "gen-val/json-files/SLH-DSA-sigVer-FIPS205/": "the same; conformance/routes.py, by hand, copies a few into conformance/routes/",
     "gen-val/json-files/SLH-DSA-sigGen-FIPS205-tr1/": "the same",
-    "gen-val/json-files/SLH-DSA-sigVer-FIPS205-tr1/": "the same"
+    "gen-val/json-files/SLH-DSA-sigVer-FIPS205-tr1/": "the same; conformance/routes.py, by hand, copies a few into conformance/routes/"
    }
   },
   "rustcrypto-slh-dsa": {
