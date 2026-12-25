@@ -195,7 +195,7 @@ python3 ../cinch-ports/run.py stage3 --target girdwood
 ```
 
 `check` type-checks every module; `test` runs the suite on the seed compiler and `stage3` on
-the Stage 3 build (140 checks each: Table 2's sizes for all twelve sets and 26 refusal and
+the Stage 3 build (156 checks each: Table 2's sizes for all twelve sets and 30 refusal and
 round-trip checks on four). `fetch` downloads the vectors, the crate and the wheel into the
 runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` (written, never run) is a timing step, for a timing machine inside a window only;
 `entry` builds an entry as `compare` does and runs it bare.
