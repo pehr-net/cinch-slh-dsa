@@ -310,10 +310,12 @@ Counted by function, against the Rust crate slh-dsa 0.2.0, and PyPI's pqcrypto 1
 |---|---|---|
 | Code | 53% (21 of 39) | 55% (21 of 38) |
 | Tests | 48% (19 of 39) | 50% (19 of 38) |
-| Proved safe | 51% (20 of 39) | 52% (20 of 38) |
+| Proved in bounds | 51% (20 of 39) | 52% (20 of 38) |
+| Proved never to trap | 51% (20 of 39) | 52% (20 of 38) |
+| Proved to end | 51% (20 of 39) | 52% (20 of 38) |
 | Proved right | 0% (0 of 39) | 0% (0 of 38) |
 
-Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. Proved safe: at least one of staying in bounds, never trapping and always ending is proved of it. Proved right: that it gives the right answer is proved. A type or a constant has nothing to prove, and is not ticked. Computed from the committed list and results, never typed in.
+Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. The three proofs of safety are counted apart: in bounds (every read and write by index stays inside its buffer), never to trap, and always to end. All three hold of 51% (20 of 39), which is the one figure the results page gives. Proved right: that it gives the right answer is proved. A function with no read by index, or nothing that can trap, is ticked only where a claim covers it, and a type or a constant has nothing to prove and is not. Computed from the committed list and results, never typed in.
 
 **Not written yet:** `ParameterSet::ALGORITHM_OID, and the algorithm identifiers of keys and signatures`, `SigningKey: MultipartSigner`, `SigningKey: RandomizedMultipartSigner`, `SigningKey: from PKCS#8`, `SigningKey: to PKCS#8`, `SigningKey: equality`, `SigningKey: cleared from memory when dropped`, `VerifyingKey: MultipartVerifier`, `VerifyingKey: from SubjectPublicKeyInfo`, `VerifyingKey: to SubjectPublicKeyInfo`, `VerifyingKey: equality`, `VerifyingKey: Hash`, `Signature: to a DER bit string`, `Signature: equality`, `Signature: Hash`.
 
