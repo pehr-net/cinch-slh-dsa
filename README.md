@@ -10,7 +10,8 @@ all twelve pre-hash functions), plus the internal functions ACVP tests.
 Complete means verification.
 
 - s1. **Built:** key generation, signing and verification for all twelve parameter sets, pure and pre-hash.
-- s2. **Tested:** every NIST vector for FIPS 205 at the pinned release, 2376 cases, none failed; round trips
+- s2. **Tested:** 2,376 of the 2,940 cases in NIST's files at the pinned release, none failed. The other 564 are
+  skipped: they are for draft parameter sets that FIPS 205 does not define ("Conformance"). Also round trips
   with a Rust and a Python library; malformed input.
 - s3. **Proved:** eight claims about the code ("What is proved, and what is tested").
 - s4. **Not reviewed: signing.** Key generation and signing are in the library because the tests and the
@@ -60,8 +61,8 @@ The hashes are the standard library's (`text/sha256`, `text/sha512`, `crypto/hma
 ## Conformance
 
 NIST's ACVP vectors for SLH-DSA (ACVP-Server `gen-val/json-files`, the five FIPS 205 groups at
-the pin in upstream.json), every test case in them, judged by recomputing: keyGen from the
-seeds, sigGen to the byte, sigVer to the expected verdict.
+the pin in upstream.json), every test case of the twelve parameter sets FIPS 205 defines, judged by
+recomputing: keyGen from the seeds, sigGen to the byte, sigVer to the expected verdict.
 
 ```bash
 python3 ../cinch-ports/run.py fetch
@@ -88,8 +89,10 @@ dd48b4847 at `--opt 2`, six shares of 396, 2026-12-25, 5.5 to 6.5 minutes each:
 | sigGen, fast sets | 624 | 0 |
 | sigGen, small sets | 624 | 0 |
 
-The `-tr1` groups also hold the six SHAKE-only "-24" sets of a later draft (SP 800-230
-candidates, not in FIPS 205); `acvp.py` leaves them out and counts what it left out on stderr.
+The `-tr1` groups also hold 564 cases, 312 for signing and 252 for verifying, of six "-24" sets, three
+SHA-2 and three SHAKE, of a later draft (SP 800-230 candidates). FIPS 205 does not define those sets, and neither
+this port nor the `slh-dsa` crate has them, so `acvp.py` leaves them out, and
+`conformance/result.json` records them as skipped: 2,376 of NIST's 2,940 cases run, and all 2,376 pass.
 
 ## Round trip
 
@@ -297,3 +300,31 @@ Numbers are items of the Cinch Patch Series' friction log (cinch-patch-series, `
 Apache-2.0 (LICENSE, NOTICE). The library is written from FIPS 205, not translated from
 another implementation. Nothing upstream is vendored: the vectors, the crate and the wheel are
 fetched at their pins on the VM.
+
+## Feature coverage
+
+<!-- coverage:begin -->
+Counted by function, against the Rust crate slh-dsa 0.2.0, and PyPI's pqcrypto 1.0.0 where it has more: 39 public functions, of which 38 are planned here.
+
+| | of all functions | of the planned ones |
+|---|---|---|
+| Code | 53% (21 of 39) | 55% (21 of 38) |
+| Tests | 48% (19 of 39) | 50% (19 of 38) |
+| Proved in bounds | 51% (20 of 39) | 52% (20 of 38) |
+| Proved never to trap | 51% (20 of 39) | 52% (20 of 38) |
+| Proved to end | 51% (20 of 39) | 52% (20 of 38) |
+| Proved right | 0% (0 of 39) | 0% (0 of 38) |
+
+Code: we have it, for a program in Cinch; what Rust and Python can call is said elsewhere on this page. Tests: its answers were compared with the reference or an official test set. The three proofs of safety are counted apart: in bounds (every read and write by index stays inside its buffer), never to trap, and always to end. All three hold of 51% (20 of 39), which is the one figure the results page gives. Proved right: that it gives the right answer is proved. A function with no read by index, or nothing that can trap, is ticked only where a claim covers it, and a type or a constant has nothing to prove and is not. Computed from the committed list and results, never typed in.
+
+**Not written yet:** `ParameterSet::ALGORITHM_OID, and the algorithm identifiers of keys and signatures`, `SigningKey: MultipartSigner`, `SigningKey: RandomizedMultipartSigner`, `SigningKey: from PKCS#8`, `SigningKey: to PKCS#8`, `SigningKey: equality`, `SigningKey: cleared from memory when dropped`, `VerifyingKey: MultipartVerifier`, `VerifyingKey: from SubjectPublicKeyInfo`, `VerifyingKey: to SubjectPublicKeyInfo`, `VerifyingKey: equality`, `VerifyingKey: Hash`, `Signature: to a DER bit string`, `Signature: equality`, `Signature: Hash`.
+
+**Partly written, and counted as not written:**
+
+- `SigningKey::new`: the caller draws the random bytes and passes them; no function here draws them
+- `SigningKey: RandomizedSigner`: the caller draws the random bytes and passes them; no function here draws them
+
+**Left out on purpose:**
+
+- `Debug text of every type`: text for Rust's own debugging, which shows nothing of a key
+<!-- coverage:end -->
