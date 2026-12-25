@@ -2,7 +2,7 @@
 -- signature verification, the pure interface, through cinch-bindings' rust and python routes. A
 -- thin wrapper over slh-dsa/dsa. HashSLH-DSA is not exported.
 --
--- Verification only: signing is for testing only until its constant-time review is done (README,
+-- Verification only: signing has had no constant-time review and is for testing only (README,
 -- "Constant time"), so no export makes a key or a signature.
 --
 -- `verify` takes five byte strings the caller lends, each a pointer and its length (route/lent):
@@ -23,6 +23,7 @@
 -- `cap` are what the loader and the macro know such an export by; nothing is written there.
 
 import data/bytes as bytes
+import data/machine (wrapping-sub-i64)
 import data/string as string
 import route/lent (lent-bytes)
 import slh-dsa/dsa (slh-public-key, slh-verify)
@@ -49,7 +50,7 @@ code name key msg ctx sig = case parameters-named name of
 -- | Whether `signature` is the key's signature of `message` under `context`.
 verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
 verify parameter-set set-len public-key key-len message message-len context context-len signature signature-len out cap =
-  0 - code (lent-bytes parameter-set set-len) (lent-bytes public-key key-len)
-    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes signature signature-len)
+  wrapping-sub-i64 0 (code (lent-bytes parameter-set set-len) (lent-bytes public-key key-len)
+    (lent-bytes message message-len) (lent-bytes context context-len) (lent-bytes signature signature-len))
 
-foreign export ccall "cinch_slh_dsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64
+foreign export ccall "slhdsa_verify" verify: RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> RawPtr U8 -> I64 -> I64

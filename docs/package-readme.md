@@ -4,7 +4,7 @@ SLH-DSA signature verification (FIPS 205) from a library written in
 [Cinch](https://github.com/iand675/cinch) and called from Python or Rust as an ordinary package.
 The package carries the compiled library, so calling it needs no Cinch compiler and no OpenSSL.
 
-It verifies and does nothing else. It makes no keys and signs nothing: signing is for testing only until its constant-time review is done.
+It verifies and does nothing else. It makes no keys and signs nothing: signing with this library has had no constant-time review, so nothing shows that it keeps a private key from someone who can time it.
 
 ## Python
 

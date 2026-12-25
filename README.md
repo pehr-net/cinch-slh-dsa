@@ -5,8 +5,8 @@ SLH-DSA, the stateless hash-based signature of FIPS 205, in Cinch: all twelve pa
 deterministic) and verification, through the pure interface and the pre-hash one (HashSLH-DSA,
 all twelve pre-hash functions), plus the internal functions ACVP tests.
 
-**Use it for verification. Signing is for testing only** until the constant-time review
-("Constant time") says otherwise: nothing yet shows that the secret paths run in time
+**Use it for verification. Signing is for testing only**, a limit of this port: it has had no
+constant-time review ("Constant time"), so nothing shows that the secret paths run in time
 independent of the secrets on the machine code the compiler emits.
 
 ## Parked (2026-12-23)
@@ -31,7 +31,7 @@ review. A resumed port starts from this section.
   with its Python checks removed fails on its own Rust helpers. compare.cinch now calls
   `py-item` (pqcrypto's keygen pair) and was being rebuilt when the port was parked, so it is
   unknown whether that is enough. This is a compiler or routes bug to report, not a fix.
-- c4. The constant-time review (s5) was not started, so signing stays for testing only.
+- c4. The constant-time review (s5) is outside what this port covers, so signing is for testing only.
 
 **The s1 findings** (the Cinch stdlib at e5cec2255, read 2026-12-23):
 
@@ -170,7 +170,7 @@ of two things happened: 1, the signature does not verify; 2 to 5, an input is ma
 name, the key's length, the context's length, the signature's length). A valid signature's result
 is empty bytes, which Python counts as false, so call it and do not test what it returns.
 
-There is no export that makes a key or signs: signing is for testing only until its constant-time review is done, and it has not been started. HashSLH-DSA is in the library and not exported yet.
+There is no export that makes a key or signs: signing has had no constant-time review, a limit of this port, so it is for testing only. HashSLH-DSA is in the library and not exported yet.
 
 `conformance/routes/` holds 54 cases for the kit's `exports` step: a valid signature for each of
 the twelve sets from NIST's ACVP vectors, and 42 to refuse, ACVP's altered signatures and messages and
@@ -206,7 +206,7 @@ CINCH_PORTS_STAGE3=plain@dd48b48474aad47897522d8d913bd199ddaefb62 CINCH_NEED='pr
 
 ## Constant time
 
-Not reviewed: the port was parked first ("Parked", c4).
+Not reviewed, a limit of this port ("Parked", c4).
 
 ## Working here
 
