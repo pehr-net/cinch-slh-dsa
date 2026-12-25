@@ -1,6 +1,6 @@
 {
- "date": "2026-12-24T17:50:02-0600",
- "port_commit": "bbd56131a-dirty",
+ "date": "2026-12-24T21:16:45-0600",
+ "port_commit": "198891f7b-dirty",
  "machine": "cinchb",
  "opt": 2,
  "compiler": {
@@ -10,8 +10,8 @@
   "patches": [],
   "tree_diff_sha256": null,
   "stage3_sha256": "34daddd195625ed613a2c95cbb310ffd1e82a20e470bc2080ffb42f0abe835b3",
-  "driver_sha256": "e0c6a619f9597c76fcfa28d2a11e910ae8a1117cac18b691be8d116ee14ed50c",
-  "driver_key": "b70a627fa3773d2a",
+  "driver_sha256": "a1f0111214f118e663c5e3d472311a776853ca21f3df5e56fec8ca1401028ef3",
+  "driver_key": "96879264c7e8c297",
   "target": "x86_64-pc-linux-gnu",
   "llvm": "Ubuntu clang version 21.1.8 (6ubuntu1)",
   "os": "Ubuntu 26.04.1 LTS"
@@ -44,7 +44,7 @@
     "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
     "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
     "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
-    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/refusals.cinch": "ddcf9d74ffb6d9fed9ab6b0fbf297c9ba96d0aa9",
     "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
    },
    "false": {
@@ -79,7 +79,7 @@
     "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
     "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
     "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
-    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/refusals.cinch": "ddcf9d74ffb6d9fed9ab6b0fbf297c9ba96d0aa9",
     "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
    },
    "false": {
@@ -114,7 +114,7 @@
     "slh-dsa/params.cinch": "a33c306ca430a95383cd227d18dbc815cab1dbb8",
     "slh-dsa/trees.cinch": "f80cddbb4e9b5ed7e36499d9f5bf9bfde2b1f076",
     "slh-dsa/util.cinch": "759b77075f4058778aa7a1029b5610364ef063ff",
-    "tests/refusals.cinch": "c51582143a9a8d7327191174f75f9b4fb1c4ca20",
+    "tests/refusals.cinch": "ddcf9d74ffb6d9fed9ab6b0fbf297c9ba96d0aa9",
     "tests/sizes.cinch": "7f14138c77f0f9e3f4cd15cdf0bb94429d051bc4"
    },
    "false": {
@@ -159,26 +159,11 @@
     "proofs/false/slh-dsa-bounds/word-to-nat.cinch": "refused"
    },
    "assumed": [
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+    "text/sha3.cinch:prim:keccak-permute-hw",
+    "text/sha3.cinch:prim:keccak-sponge-eight-hw",
+    "text/sha3.cinch:prim:keccak-sponge-four-hw",
+    "text/sha3.cinch:prim:keccak-sponge-one-hw",
+    "text/sha3.cinch:prim:keccak-sponge-two-hw"
    ]
   },
   "crypto/terminates": {
@@ -206,26 +191,11 @@
     "proofs/false/slh-dsa-terminates/tree-height.cinch": "refused"
    },
    "assumed": [
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+    "text/sha3.cinch:prim:keccak-permute-hw",
+    "text/sha3.cinch:prim:keccak-sponge-eight-hw",
+    "text/sha3.cinch:prim:keccak-sponge-four-hw",
+    "text/sha3.cinch:prim:keccak-sponge-one-hw",
+    "text/sha3.cinch:prim:keccak-sponge-two-hw"
    ]
   },
   "crypto/arithmetic-range": {
@@ -290,26 +260,11 @@
     "proofs/false/slh-dsa-spec/type-keeps-index.cinch": "refused"
    },
    "assumed": [
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
-    "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
-    "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+    "text/sha3.cinch:prim:keccak-permute-hw",
+    "text/sha3.cinch:prim:keccak-sponge-eight-hw",
+    "text/sha3.cinch:prim:keccak-sponge-four-hw",
+    "text/sha3.cinch:prim:keccak-sponge-one-hw",
+    "text/sha3.cinch:prim:keccak-sponge-two-hw"
    ]
   }
  }
