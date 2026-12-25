@@ -237,7 +237,13 @@
     ]
    },
    "foreign-code": {
-    "not_relied_on": "effects/foreign-listed holds with an empty list"
+    "relied_on_by": [
+     "effects/pure-core",
+     "effects/capability-only",
+     "crypto/bounds-no-fault",
+     "crypto/terminates",
+     "crypto/spec-passes-kat"
+    ]
    },
    "library-hashes": {
     "assumed": "the standard library's SHA-2, SHA-3 and HMAC are correct, stay in bounds and end",
@@ -285,29 +291,7 @@
      "crypto/spec-passes-kat"
     ],
     "tested": "ACVP's vectors, 2376 of 2376, on the x86-64 test machines",
-    "note": "raw assembly at raw addresses, with no proof, in every program that hashes with SHAKE. Which of the widths the vectors reach is not checked",
-    "lemmas": [
-     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
-     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
-     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
-     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
-     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
-    ]
+    "note": "raw assembly at raw addresses, with no proof, in every program that hashes with SHAKE. Which of the widths the vectors reach is not checked"
    }
   },
   "isolation": {
