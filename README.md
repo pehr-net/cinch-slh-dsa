@@ -20,9 +20,12 @@ Complete means verification.
 - s5. **Not measured:** its speed.
 - s6. **Callable from Rust and Python: verification.** 69 of 69 cases pass from each, 57 of them refusals. The wheel
   and the crate are built and tested, not published ("From Rust and Python").
-  **Large messages are untested and may end the process:** the largest tried is 7,856
-  bytes, and the bindings' copy of a caller's bytes was found to exhaust the stack on
-  an 800 KB input to another port (2026-12-25).
+  **Known fault: a large input can end the caller's process.** The bindings' copy of a
+  caller's bytes ends the caller's process above about 32 kB on a 2 MiB stack
+  (a Rust thread's) and about 131 kB on 8 MiB, measured
+  with another export on 2026-12-25. A valid signature of the 192f sets (35,664 bytes) or the 256f sets
+  (49,856) is already over the first limit, and so is any large message. Do not release either package
+  before the repair.
 
 ## What works
 

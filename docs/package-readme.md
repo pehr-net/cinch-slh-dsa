@@ -42,8 +42,10 @@ encoded public key, the message, the context (empty when there is none) and the 
 
 ## Limits
 
-**Large messages are untested.** The largest tried is 7,856 bytes. A much larger one may exhaust the stack and
-end the process, rather than raise an error (found on 2026-12-25; a repair is being written).
+**Known fault: a large input can end your process.** Above about 32 kB on a 2 MiB stack, which is what a
+Rust thread has, or about 131 kB on 8 MiB, the copy of your bytes runs out of stack. That is a crash, not an
+error you can catch. A valid signature of a 192f or 256f set is already over the first limit. Until this is
+repaired, call from a thread with a larger stack and refuse longer messages before the call.
 
 The pure interface only: HashSLH-DSA is not offered. One call takes the whole message. The built library is for
 Linux on x86-64. It has had no independent security audit.
