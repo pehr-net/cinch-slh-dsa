@@ -5,64 +5,19 @@ SLH-DSA, the stateless hash-based signature of FIPS 205, in Cinch: all twelve pa
 deterministic) and verification, through the pure interface and the pre-hash one (HashSLH-DSA,
 all twelve pre-hash functions), plus the internal functions ACVP tests.
 
-**Use it for verification. Signing is for testing only** until the constant-time review
-("Constant time") says otherwise: nothing yet shows that the secret paths run in time
-independent of the secrets on the machine code the compiler emits.
+## Status (2026-12-24)
 
-## Parked (2026-12-23)
+Complete means verification.
 
-Pehr chose ML-DSA alone, with its dependencies, as the post-quantum half of hybrid signing of
-Cinch port evidence, so this port stops here. What is done: the library, every ACVP vector, the
-suite and the round trip (below). What is not: the speed comparison and the constant-time
-review. A resumed port starts from this section.
-
-**State at parking.**
-
-- c1. Done and committed: the library (all twelve sets, pure and pre-hash), ACVP conformance
-  2376/2376, the suite (140 checks, seed and Stage 3) and the round trip with the crate and
-  pqcrypto (180/180), all on chatg.
-- c2. Written but never run: `compare.cinch`, `bench/compare.py`, `bench/record.py` (portbench's
-  record.py at private-runner 8570064), `steps/compare.sh` and `steps/entry.sh`. No timing was
-  taken and no record exists.
-- c3. Stage 3 refused compare.cinch with "polymorphic or aggregate let needs runtime lowering"
-  (compiler/cinch/runtime-ir/expr.cinch) on a do-bind of a `Held`, such as
-  `rk <- with-bytes a (\x -> ... rs-keygen p x y z)`. The same function compiles in an entry
-  that also calls `route/py`'s `py-item`, and fails in one that does not: crosscheck.cinch
-  with its Python checks removed fails on its own Rust helpers. compare.cinch now calls
-  `py-item` (pqcrypto's keygen pair) and was being rebuilt when the port was parked, so it is
-  unknown whether that is enough. This is a compiler or routes bug to report, not a fix.
-- c4. The constant-time review (s5) was not started, so signing stays for testing only.
-
-**The s1 findings** (the Cinch stdlib at e5cec2255, read 2026-12-23):
-
-- a1. The stdlib has no SLH-DSA (nor SPHINCS+).
-- a2. SHA-2 is there: `text/sha256` (SHA-224 and 256, persistent states, save and load,
-  `sha256/sum-after-block`, SHA-NI and ARM paths) and `text/sha512` (384, 512, 512/224,
-  512/256). `crypto/hmac` has HMAC-SHA-256 and HMAC-SHA-512. MGF1 is not there; it is a few
-  lines in `slh-dsa/hash.cinch`.
-- a3. SHA-3 and SHAKE are there: `text/sha3` has SHA3-224 to 512, SHAKE128 and 256, cSHAKE,
-  sponge states with `shake-read`, and batched SHAKE (x2, x4, x8). Nobody needs to port Keccak.
-- a4. ML-DSA (FIPS 204) is already in the stdlib as `crypto/ml-dsa.cinch`.
-- a5. Every pre-hash function HashSLH-DSA names is in the stdlib.
-
-**Pins and choices** (upstream.json holds them):
-
-- d1. Rust: RustCrypto's `slh-dsa` 0.2.0 (tag `slh-dsa/v0.2.0`, 69d25bc5, Apache-2.0 OR MIT),
-  final FIPS 205, pure interface with context plus `slh_keygen_internal` and
-  `slh_sign_internal`; no pre-hash API. Each set is a generic type, so each needs its own
-  route declaration (`bench/rust.cinch`, 84).
-- d2. Python: `pqcrypto` 1.0.0 (Apache-2.0): all twelve sets, pure and pre-hash with context,
-  a binary wheel, an implementation independent of RustCrypto's. It signs hedged only and
-  takes no seed. Passed over: pyca/cryptography (no SLH-DSA), liboqs-python (no wheel), PySPX
-  (round-3 SPHINCS+), the pure-Python `SLH-DSA` (LGPL-3.0, times the interpreter).
-- d3. Conformance: ACVP-Server tag v1.1.0.44 (c719d09b, not subject to copyright in the US),
-  `gen-val/json-files/SLH-DSA-{keyGen,sigGen,sigVer}-FIPS205` and the `-FIPS205-tr1`
-  revisions, fetched at the pin (sigGen alone is 33 MB). There is no keyGen tr1 at that tag.
-
-**Friction found** (sent to the Cinch hub): upstream.json cannot pin a standard with no
-repository (FIPS 205); chatg has only the pinned seed, not the patched one; identifiers whose
-segment starts with a digit (`kg-sha2-128f`) are refused only as "the parser cannot model
-this declaration"; the crate's `&[&[u8]]` parameter has no route type; and c3 above.
+- s1. **Built:** key generation, signing and verification for all twelve parameter sets, pure and pre-hash.
+- s2. **Tested:** every NIST vector for FIPS 205 at the pinned release, 2376 cases, none failed; round trips
+  with a Rust and a Python library; malformed input.
+- s3. **Proved:** eight claims about the code ("What is proved, and what is tested").
+- s4. **Not reviewed: signing.** Key generation and signing are in the library because the tests and the
+  vectors use them. They have had no constant-time review, so nothing shows that their running time is
+  independent of the secrets. Do not use them with real keys. They are not exported to Rust or Python.
+  That is a stated limit of the port ("Constant time").
+- s5. **Not measured:** its speed.
 
 ## What works
 
@@ -103,9 +58,9 @@ the pin in upstream.json), every test case in them, judged by recomputing: keyGe
 seeds, sigGen to the byte, sigVer to the expected verdict.
 
 ```bash
-python3 ../cinch-ports/run.py fetch --target girdwood
-python3 ../cinch-ports/run.py conformance --target girdwood
-python3 ../cinch-ports/run.py conformance --target girdwood -- '^S .*SHAKE-128f '
+python3 ../cinch-ports/run.py fetch
+python3 ../cinch-ports/run.py conformance
+python3 ../cinch-ports/run.py conformance -- '^S .*SHAKE-128f '
 ```
 
 The optional argument selects lines of the flattened vectors (`conformance/acvp.py`:
@@ -113,11 +68,11 @@ The optional argument selects lines of the flattened vectors (`conformance/acvp.
 signing with the small sets, so run them as shares, each a job with a build folder of its own:
 
 ```bash
-CINCH_NEED='pr 1 2G 15' python3 conformance/split.py 6 -- --target barrow
+python3 conformance/split.py 6
 ```
 
 It exits 0 only when no case failed and the shares add up to every case. Result on plain Stage 3
-dd48b4847 at `--opt 2`, six shares of 396 on cinchb and cincha, 2026-12-24, 5 to 6 minutes each:
+dd48b4847 at `--opt 2`, six shares of 396, 2026-12-24, 5 to 6 minutes each:
 
 | group | cases | failed |
 |---|---|---|
@@ -144,20 +99,19 @@ routes, and checks for every set (15 checks a set, 180 in all, 0 failed):
 pqcrypto signs hedged only and takes no seed for keys, so its keys and signatures are compared
 by verification, not by bytes. The crate offers no pre-hash call this route can make (its
 `slh_sign_internal` takes `&[&[u8]]`, which the route cannot pass yet; cinch-bindings
-`docs/gaps.md`), so pre-hash round trips are with pqcrypto alone.
+`docs/gaps.md`, g10), so pre-hash round trips are with pqcrypto alone.
 
 ```bash
-python3 ../cinch-ports/run.py crosscheck --target girdwood
+python3 ../cinch-ports/run.py crosscheck
 ```
 
 ## Speed
 
-Not measured: the port was parked first ("Parked", c2 and c3).
+Not measured yet. The `compare` step is written and has not run: it is to time key generation,
+signing and verification of six parameter sets against RustCrypto's `slh-dsa` crate and PyPI's
+`pqcrypto`, all in one process, on a machine with nothing else running.
 
-<!-- portbench:begin -->
-<!-- portbench:end -->
-
-## Proofs
+## What is proved, and what is tested
 
 `port.json`'s `proofs` states each claim, what it leaves out and what is only tested; `proofs/`
 holds the check programs, `proofs/false/` the programs that must be refused, `proofs/spec/` a
@@ -174,33 +128,59 @@ the last run. Three things to know before relying on them:
 `environment` in `port.json` lists what the proofs rest on and what the program can touch. To run:
 
 ```bash
-CINCH_PORTS_STAGE3=plain@dd48b48474aad47897522d8d913bd199ddaefb62 CINCH_NEED='pr 1 2G 60' python3 ../cinch-ports/run.py prove --target barrow
+CINCH_PORTS_STAGE3=plain@dd48b48474aad47897522d8d913bd199ddaefb62 python3 ../cinch-ports/run.py prove
 ```
 
 ## Constant time
 
-Not reviewed: the port was parked first ("Parked", c4).
+Verification handles no secrets, so it needs no such review. Key generation and signing do, and have
+had none; they stay in the library for testing and are not exported.
 
 ## Working here
 
-Cinch runs only on the VMs, through the port kit's driver and private-runner's runner, never on
-the workstation:
+Every step runs through the port kit's driver (cinch-ports, `run.py`), which hands it to the runner
+`CINCH_PORTS_RUNNER` names; cinch-ports' README says what a runner is. Each command here also takes
+`--target MACHINE`, a machine that runner knows.
 
 ```bash
-export CINCH_PORTS_RUNNER=~/private-runner/infra/portrunner.py
+export CINCH_PORTS_RUNNER=path/to/portrunner.py
 python3 ../cinch-ports/run.py --list
-python3 ../cinch-ports/run.py check --target girdwood
-python3 ../cinch-ports/run.py test --target girdwood
-python3 ../cinch-ports/run.py stage3 --target girdwood
+python3 ../cinch-ports/run.py check
+python3 ../cinch-ports/run.py test
+python3 ../cinch-ports/run.py stage3
 ```
 
 `check` type-checks every module; `test` runs the suite on the seed compiler and `stage3` on
 the Stage 3 build (156 checks each: Table 2's sizes for all twelve sets and 30 refusal and
 round-trip checks on four). `fetch` downloads the vectors, the crate and the wheel into the
-runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` (written, never run) is a timing step, for a timing machine inside a window only;
+runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` is a timing step, for a timing machine inside a window only, and has not run yet ("Speed");
 `entry` builds an entry as `compare` does and runs it bare.
 
 `watch.py . --check` (cinch-ports) checks upstream.json's pins.
+
+## Choices
+
+- d1. **The Rust library compared with** is RustCrypto's `slh-dsa` 0.2.0: final FIPS 205, the pure interface with
+  a context, and the internal key generation and signing. It offers no pre-hash call the route can make.
+- d2. **The Python one** is `pqcrypto` 1.0.0: all twelve sets, pure and pre-hash, in a binary wheel, and
+  independent of RustCrypto's code. It signs hedged only and takes no seed. Passed over:
+  pyca/cryptography (no SLH-DSA), liboqs-python (no wheel), PySPX (an earlier SPHINCS+) and the
+  pure-Python `SLH-DSA` (LGPL-3.0, and it would time the interpreter).
+- d3. **The hashes are the standard library's.** It has SHA-2, HMAC and SHAKE; only MGF1 is written here,
+  in `slh-dsa/hash.cinch`. It has no SLH-DSA of its own.
+
+## Friction met
+
+Numbers are items of the Cinch Patch Series' friction log (cinch-patch-series, `friction.md`).
+
+- f1. **37:** a name with a digit after a hyphen (`kg-sha2-128f`) is refused only as "the parser cannot model
+  this declaration". `bench/rust.cinch` and `bench/python.cinch` name the sets `s128` and `f128`.
+- f2. **48:** a `Held` bound from a program's own function was refused with "polymorphic or aggregate let
+  needs runtime lowering" unless the program also called the route's `py-item`. `compare.cinch` calls it.
+- f3. **93:** `export module slh-dsa/params` in `slh-dsa/dsa` re-exports only the names `dsa` itself imports, so a
+  caller imports the parameter sets from `slh-dsa/params`.
+- f4. A limit of the bindings rather than of Cinch: the crates route cannot lend a slice of slices
+  (cinch-bindings, `docs/gaps.md`, g10), so the crate's `slh_sign_internal` cannot be called.
 
 ## Layout
 
@@ -213,7 +193,7 @@ runner's `PORT_SRC`, and `lock` brings back the lockfile it resolved. `compare` 
 | `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
 | `crates/` | The crates route's manifest and lockfile: configuration only |
 | `steps/`, `port.json` | The kit's steps |
-| `upstream.json` | The pins: ACVP-Server, the crate, pqcrypto |
+| `upstream.json`, `upstream-ledger.json` | The pins: ACVP-Server, the crate, pqcrypto; and what each has changed since, with what was decided |
 | `scratch/` | A run's leavings, ignored by git |
 
 ## Licence

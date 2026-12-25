@@ -2,9 +2,9 @@
 
     python3 conformance/split.py N [REGEX] [-- RUN_ARGS ...]
 
-Runs on the workstation, from the port's checkout, with the environment run.py takes
+Runs from the port's checkout, with the environment run.py takes
 (CINCH_PORTS_RUNNER, CINCH_PORTS_STAGE3, CINCH_NEED); RUN_ARGS go to run.py, such as
---target barrow. Each share's output is in scratch/conformance/share-I.log. Exits 0 only when
+--target MACHINE. Each share's output is in scratch/conformance/share-I.log. Exits 0 only when
 every share ended well, none failed a case, and the shares add up to every case chosen.
 """
 import pathlib

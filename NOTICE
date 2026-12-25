@@ -3,8 +3,11 @@ Copyright 2026 Pehr Anderson
 
 Licensed under the Apache License, Version 2.0; see LICENSE.
 
-An implementation of SLH-DSA as NIST specifies it in FIPS 205 (August 2024), written from the
-standard in Cinch. conformance/slurp.cinch is copied from cinch-parquet (Apache-2.0, the same
-copyright). NIST's ACVP test vectors, RustCrypto's slh-dsa crate and the pqcrypto package are
+An implementation of FIPS 205 (SLH-DSA, NIST, August 2024) in Cinch, checked against NIST's
+vectors. Written without another implementation's algorithm code open; RustCrypto's slh-dsa and
+pqcrypto were consulted for their public interfaces only. It is for verification: key generation and
+signing are in the library, are not exported, and have had no constant-time review.
+
+conformance/slurp.cinch is copied from cinch-parquet (Apache-2.0, the same copyright). NIST's ACVP test vectors, RustCrypto's slh-dsa crate and the pqcrypto package are
 fetched at the pins in upstream.json and are not part of this repository. Not affiliated with or
 endorsed by NIST, RustCrypto, the pqcrypto project or the Cinch project.
