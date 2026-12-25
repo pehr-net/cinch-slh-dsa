@@ -140,6 +140,10 @@ ACVP's altered signatures and messages, inputs of the wrong length, keys and sig
 zeros or all ones, and bytes moved between the context and the message.
 OpenSSL 3.5.5 accepts and refuses the same ones (2026-12-25).
 
+Two cases hold a message of 1 MiB signed by another library (`conformance/large.py`): it must be accepted, and
+refused with only its last byte changed. They have not been run: the known fault in the Status would end
+the process.
+
 | What is wrong | Code |
 | --- | --- |
 | the parameter set's name is unknown, of any length | 2 |
@@ -244,7 +248,7 @@ Numbers are items of the Cinch Patch Series' friction log (cinch-patch-series, `
 | `slh-dsa/` | The library: `params` (the twelve sets), `address` (ADRS, full and compressed), `hash` (F, H, T, PRF, PRF_msg, H_msg for both families), `trees` (WOTS+, XMSS, the hypertree, FORS), `dsa` (the API), `util` |
 | `tests/`, `main.cinch` | The suite: sizes and refusals |
 | `conformance/`, `conformance.cinch` | ACVP's vectors flattened (`acvp.py`) and judged (`run.cinch`) |
-| `cinch-slh-dsa.cinch`, `package.toml`, `docs/package-readme.md`, `conformance/routes.py`, `conformance/routes/` | What Rust and Python call, the packages' metadata and the page their users read, and the cases with the script that makes them |
+| `cinch-slh-dsa.cinch`, `package.toml`, `docs/package-readme.md`, `conformance/routes.py`, `conformance/large.py`, `conformance/large.json`, `conformance/routes/` | What Rust and Python call, the packages' metadata and the page their users read, and the cases with the script that makes them |
 | `crosscheck.cinch` | The round trip with the crate and pqcrypto |
 | `compare.cinch`, `bench/` | The comparison, its driver `compare.py`, `record.py` (portbench's), the routes' declarations (`rust.cinch`, `python.cinch`), `results/` and `report/` |
 | `crates/` | The crates route's manifest and lockfile: configuration only |
