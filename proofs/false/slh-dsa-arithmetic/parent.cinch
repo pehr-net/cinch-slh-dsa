@@ -1,0 +1,9 @@
+-- | False arithmetic-range: the index one level up (slh-dsa/trees, `climb`) said to halve its bound
+-- when the index is left as it was.
+import data/machine (le-u64, lt-u64, wrapping-shl-u64)
+
+proof parent-bounded: (i: U64) -> (b: U64) -> (h: lt-u64 i (wrapping-shl-u64 b 1) == True) -> (hb: le-u64 b 2147483648 == True) -> lt-u64 i b == True
+parent-bounded i b h hb = by bv_decide
+
+main: [IO] Int
+main = 0

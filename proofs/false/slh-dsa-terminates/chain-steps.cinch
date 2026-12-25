@@ -1,0 +1,12 @@
+-- | False terminates: slh-dsa/trees' `chain` passing its step count on unchanged, so a chain
+-- of one step or more never ends. The hash is left out; the recursion is the claim.
+import data/bytes as bytes
+
+#[decreases(steps)]
+chain: Bytes -> U64 -> Nat -> Bytes
+chain x start steps =
+  if steps == 0 then x
+  else chain x (wrapping-add-u64 start 1) steps
+
+main: [IO] Int
+main = let _ = chain (bytes/new 1) 0 0 in 0

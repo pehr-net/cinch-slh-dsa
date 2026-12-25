@@ -1,0 +1,12 @@
+-- | False arithmetic-range: 15 - d (slh-dsa/trees, `nibbles-into`) said to stay small for a
+-- digit up to 16, where it wraps below zero.
+import data/machine (lt-u64, wrapping-sub-u64)
+
+digit-gap: U64 -> U64
+digit-gap d = wrapping-sub-u64 15 d
+
+proof digit-gap-small: (d: U64) -> (h: lt-u64 d 17 == True) -> lt-u64 (digit-gap d) 16 == True
+digit-gap-small d h = by bv_decide
+
+main: [IO] Int
+main = 0

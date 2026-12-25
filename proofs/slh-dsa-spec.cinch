@@ -1,0 +1,46 @@
+-- | The check of crypto/spec-passes-kat (port.json "proofs"): facts FIPS 205 states of its own
+-- address, proved of the specification (proofs/spec/address), or the build fails. Run as
+-- `slh-dsa-spec LINES`, LINES as conformance/acvp.py writes them, it judges ACVP's sigVer lines,
+-- internal and pure, against proofs/spec/verify alone, and exits 0 when every line passed.
+import conformance/run (run-judged, text, unhex)
+import data/result (Result)
+import data/string (String)
+import data/string as string
+import effect/process as process
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+import proofs/spec/verify as spec-verify
+
+-- Section 4.2: a change of type leaves the last twelve bytes zero.
+proof type-clears-key-pair: (a: Adrs) -> (y: U64) -> spec/get-key-pair-address (spec/set-type-and-clear a y) == word 0
+type-clears-key-pair a y = by bv_decide
+
+proof type-clears-index: (a: Adrs) -> (y: U64) -> spec/get-tree-index (spec/set-type-and-clear a y) == word 0
+type-clears-index a y = by bv_decide
+
+-- Table 1: what a setter wrote is what its getter reads, whatever is set between them.
+proof key-pair-kept: (a: Adrs) -> (i: U64) -> (j: U64) -> (k: U64) -> spec/get-key-pair-address (spec/set-tree-index (spec/set-tree-height (spec/set-key-pair-address a i) j) k) == word i
+key-pair-kept a i j k = by bv_decide
+
+judge: List Bytes -> Result String Unit
+judge fs = case fs of
+  Cons kind (Cons set (Cons id (Cons iface (Cons hsh (Cons pk (Cons msg (Cons ctx (Cons sig (Cons expect Nil))))))))) ->
+    case spec-verify/set-named (text set) of
+      None -> Err (string/concat "unknown set " (text set))
+      Some s ->
+        let
+          i = text iface
+          ok = if i == "internal" then spec-verify/verify-internal s (unhex msg) (unhex sig) (unhex pk)
+            else spec-verify/verify s (unhex msg) (unhex sig) (unhex ctx) (unhex pk)
+          want = text expect == "1"
+        in if not (i == "internal" || i == "pure") then Err (string/concat "not in the specification: " i)
+        else if ok == want then Ok ()
+        else Err (if want then "rejected a valid signature" else "accepted an invalid signature")
+  _ -> Err "not a sigVer line"
+
+main: [IO] Int
+main = do
+  words <- process/args
+  case words of
+    Ok (Cons path Nil) -> run-judged judge path
+    _ -> 64

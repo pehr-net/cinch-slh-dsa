@@ -1,0 +1,14 @@
+-- | False arithmetic-range: a WOTS+ checksum up to 2^13 said to survive the three nibbles
+-- `wots-digits` (slh-dsa/trees) writes, which hold only 2^12.
+import data/machine (bit-and-u64, bit-or-u64, lt-u64, wrapping-shl-u64, wrapping-shr-u64)
+
+three-nibbles: U64 -> U64
+three-nibbles c =
+  bit-or-u64 (wrapping-shl-u64 (bit-and-u64 (wrapping-shr-u64 c 8) 15) 8)
+    (bit-or-u64 (wrapping-shl-u64 (bit-and-u64 (wrapping-shr-u64 c 4) 15) 4) (bit-and-u64 c 15))
+
+proof checksum-kept: (c: U64) -> (h: lt-u64 c 8192 == True) -> three-nibbles c == c
+checksum-kept c h = by bv_decide
+
+main: [IO] Int
+main = 0

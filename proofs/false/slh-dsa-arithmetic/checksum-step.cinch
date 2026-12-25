@@ -1,0 +1,12 @@
+-- | False arithmetic-range: a digit said to raise the WOTS+ checksum (slh-dsa/trees,
+-- `nibbles-into`) by 14 at most, where a zero digit raises it by 15.
+import data/machine (le-u64, lt-u64, wrapping-add-u64, wrapping-sub-u64)
+
+digit-gap: U64 -> U64
+digit-gap d = wrapping-sub-u64 15 d
+
+proof checksum-step: (c: U64) -> (d: U64) -> (m: U64) -> (hc: le-u64 c m == True) -> (hd: lt-u64 d 16 == True) -> (hm: le-u64 m 945 == True) -> le-u64 (wrapping-add-u64 c (digit-gap d)) (wrapping-add-u64 m 14) == True
+checksum-step c d m hc hd hm = by bv_decide
+
+main: [IO] Int
+main = 0

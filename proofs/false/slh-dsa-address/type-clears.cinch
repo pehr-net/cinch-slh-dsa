@@ -1,0 +1,19 @@
+-- | False matches-standard: slh-dsa/address's `with-type` leaving the last word as it was,
+-- where setTypeAndClear zeroes all three.
+import data/machine (wrapping-shr-u64)
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+import slh-dsa/address (Addr)
+
+adrs-of: Addr -> Adrs
+adrs-of a = case a of
+  Addr l t y k w2 w3 -> Adrs (word l) (word 0) (word (wrapping-shr-u64 t 32)) (word t) (word y) (word k) (word w2) (word w3)
+
+with-type: Addr -> U64 -> Addr
+with-type a y = case a of Addr l t y0 k w2 w3 -> Addr l t y 0 0 w3
+
+proof with-type-matches: (a: Addr) -> (y: U64) -> adrs-of (with-type a y) == spec/set-type-and-clear (adrs-of a) y
+with-type-matches a y = by bv_decide
+
+main: [IO] Int
+main = 0

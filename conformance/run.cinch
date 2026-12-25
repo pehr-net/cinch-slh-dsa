@@ -20,7 +20,7 @@ import slh-dsa/util (slice)
 import text/hex as hex
 import text/show (nat-to-string)
 
-export run-conformance
+export run-conformance, run-judged, text, unhex
 
 say: String -> [IO] Unit
 say s = ioWrite (string/to-bytes (string/concat s "\n"))
@@ -115,8 +115,8 @@ judge-sigver p fs = case fs of
   _ -> Err "sigVer line malformed"
 
 #[diverges]
-run-lines: Bytes -> I64 -> Nat -> Nat -> [IO] Int
-run-lines file at passed failed =
+run-lines: (List Bytes -> Result String Unit) -> Bytes -> I64 -> Nat -> Nat -> [IO] Int
+run-lines check file at passed failed =
   let n = bytes/len-i64 file in
   if at >= n then do
     _ <- say (string/concat "passed " (string/concat (nat-to-string passed) (string/concat " failed " (nat-to-string failed))))
@@ -130,18 +130,22 @@ run-lines file at passed failed =
       id = case fs of
         Cons a (Cons b (Cons c rest)) -> text c
         _ -> "?"
-    in case judge fs of
-      Ok _ -> run-lines file (wrapping-add-i64 e 1) (passed + 1) failed
+    in case check fs of
+      Ok _ -> run-lines check file (wrapping-add-i64 e 1) (passed + 1) failed
       Err why -> do
         _ <- say (string/concat "fail " (string/concat id (string/concat " " why)))
-        run-lines file (wrapping-add-i64 e 1) passed (failed + 1)
+        run-lines check file (wrapping-add-i64 e 1) passed (failed + 1)
 
--- | Judge every line of the file at path.
+-- | Judge every line of the file at path against this library.
 run-conformance: String -> [IO] Int
-run-conformance path = do
+run-conformance path = run-judged judge path
+
+-- | Every line of the file at path under `check`, which is given the line's fields.
+run-judged: (List Bytes -> Result String Unit) -> String -> [IO] Int
+run-judged check path = do
   got <- slurp path
   case got of
     None -> do
       _ <- say (string/concat "cannot read " path)
       2
-    Some file -> run-lines file 0 0 0
+    Some file -> run-lines check file 0 0 0

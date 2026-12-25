@@ -1,0 +1,22 @@
+-- | False matches-standard: slh-dsa/address's `addr-for-tree` with its layer and tree exchanged.
+import data/machine (wrapping-shr-u64)
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+import slh-dsa/address (Addr)
+
+adrs-of: Addr -> Adrs
+adrs-of a = case a of
+  Addr l t y k w2 w3 -> Adrs (word l) (word 0) (word (wrapping-shr-u64 t 32)) (word t) (word y) (word k) (word w2) (word w3)
+
+addr-for-tree: U64 -> U64 -> Addr
+addr-for-tree layer tree = Addr tree layer 0 0 0 0
+
+for-tree: Addr -> U64 -> U64 -> Addr
+for-tree a l t = case a of
+  Addr l0 t0 y k w2 w3 -> addr-for-tree l t
+
+proof for-tree-matches: (a: Addr) -> (l: U64) -> (t: U64) -> adrs-of (for-tree a l t) == spec/set-tree-address (spec/set-layer-address spec/zero l) t
+for-tree-matches a l t = by bv_decide
+
+main: [IO] Int
+main = 0

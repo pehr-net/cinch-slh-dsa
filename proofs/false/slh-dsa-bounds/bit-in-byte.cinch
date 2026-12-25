@@ -1,0 +1,9 @@
+-- | False no-fault: the shift that picks bit `at` of a digest (slh-dsa/trees, `bits-loop`)
+-- reducing `at` modulo 9, so a remainder of 8 subtracts below zero.
+import data/nat as nat
+
+bit-shift: Nat -> Nat
+bit-shift at = 7 - nat/rem at 9
+
+main: [IO] Int
+main = if bit-shift 7 == 0 then 0 else 1

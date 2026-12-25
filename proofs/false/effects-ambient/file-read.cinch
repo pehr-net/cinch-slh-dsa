@@ -1,0 +1,7 @@
+-- | False purity and false capability use: a get-u8 that opens a file.
+-- The effects keys are read from file-read/util.cinch.
+import data/bytes as bytes
+import proofs/false/effects-ambient/file-read/util as changed
+
+main: [IO] Int
+main = if changed/get-u8 (bytes/new 8) 0 == 0 then 0 else 1

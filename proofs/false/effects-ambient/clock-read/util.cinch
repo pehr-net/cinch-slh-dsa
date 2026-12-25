@@ -1,0 +1,14 @@
+-- | slh-dsa/util's get-u8, reading the clock. No type shows it: the `uses` entry names no
+-- effect, and Cinch asks for none.
+import slh-dsa/util as real
+
+export get-u8
+
+prim wall: I64 -> I64
+  unsafe llvm {
+    %r = call i64 @time(i64 %0)
+    ret i64 %r
+  } uses (time: I64 -> I64)
+
+get-u8: Bytes -> Nat -> U8
+get-u8 b i = if wall 0 == 0 then 0 else real/get-u8 b i

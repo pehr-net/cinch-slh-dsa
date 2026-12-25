@@ -1,0 +1,9 @@
+-- | False bounds: slh-dsa/util's `put-u8` (an address byte, a WOTS+ digit) with `<=` for `<`,
+-- so it may write one byte past the end.
+import data/bytes as bytes
+
+put-u8: Bytes -> Nat -> U8 -> Unit
+put-u8 b i v = if i <= bytes/len b then bytes/set-u8 b i v else ()
+
+main: [IO] Int
+main = let _ = put-u8 (bytes/new 16) 16 7 in 0

@@ -9,7 +9,7 @@
 
 import slh-dsa/util (put-be32, put-be64, put-u8)
 
-export Addr, addr-zero, addr-for-tree, addr-layer, addr-tree, addr-type, addr-kp
+export Addr (..), addr-zero, addr-for-tree, addr-layer, addr-tree, addr-type, addr-kp
 export with-type, set-kp, set-chain, set-hash, set-height, set-index, addr-index
 export addr-wots-hash, addr-wots-pk, addr-tree-node, addr-fors-tree, addr-fors-roots, addr-wots-prf, addr-fors-prf
 export addr-put-full, addr-put-compressed

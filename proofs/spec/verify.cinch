@@ -1,0 +1,317 @@
+-- | SLH-DSA verification transcribed from FIPS 205 (August 2024): Table 2, Algorithms 2, 4, 5, 8,
+-- 11, 13, 17, 20 and 24, and section 11's hash instantiations over the standard library's SHA-2
+-- and SHAKE. A specification: it imports nothing of slh-dsa/, follows the algorithms' own
+-- steps, and is slow on purpose. Loops that count up in the text count down what is left.
+
+import data/bytes as bytes
+import data/bytes/build as build
+import data/machine (bit-and-u64, eq-u64, lt-u64, u32-to-u64, wrapping-add-u64, wrapping-i64-to-u64, wrapping-shl-u64, wrapping-shr-u64, wrapping-sub-u64, wrapping-u64-to-u8)
+import data/nat as nat
+import proofs/spec/address (Adrs, compressed, full, get-key-pair-address, get-tree-index, set-chain-address, set-hash-address, set-key-pair-address, set-layer-address, set-tree-address, set-tree-height, set-tree-index, set-type-and-clear, zero)
+import text/sha256 as sha256
+import text/sha3 as sha3
+import text/sha512 as sha512
+
+export Set, set-named, base-pow2, verify-internal, verify
+
+-- | A row of Table 2: SHAKE or SHA-2, then n, h, d, h', a, k and m. lg_w is 4 in every row.
+data Set
+  | Set: Bool -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Nat -> Set
+
+-- | Table 2 by its names.
+set-named: String -> Option Set
+set-named s =
+  if s == "SLH-DSA-SHA2-128s" then Some (Set False 16 63 7 9 12 14 30)
+  else if s == "SLH-DSA-SHAKE-128s" then Some (Set True 16 63 7 9 12 14 30)
+  else if s == "SLH-DSA-SHA2-128f" then Some (Set False 16 66 22 3 6 33 34)
+  else if s == "SLH-DSA-SHAKE-128f" then Some (Set True 16 66 22 3 6 33 34)
+  else if s == "SLH-DSA-SHA2-192s" then Some (Set False 24 63 7 9 14 17 39)
+  else if s == "SLH-DSA-SHAKE-192s" then Some (Set True 24 63 7 9 14 17 39)
+  else if s == "SLH-DSA-SHA2-192f" then Some (Set False 24 66 22 3 8 33 42)
+  else if s == "SLH-DSA-SHAKE-192f" then Some (Set True 24 66 22 3 8 33 42)
+  else if s == "SLH-DSA-SHA2-256s" then Some (Set False 32 64 8 8 14 22 47)
+  else if s == "SLH-DSA-SHAKE-256s" then Some (Set True 32 64 8 8 14 22 47)
+  else if s == "SLH-DSA-SHA2-256f" then Some (Set False 32 68 17 4 9 35 49)
+  else if s == "SLH-DSA-SHAKE-256f" then Some (Set True 32 68 17 4 9 35 49)
+  else None
+
+-- ---------------------------------------------------------------------
+-- Byte strings and integers (section 4.4).
+-- ---------------------------------------------------------------------
+
+-- | X[at : at + count], or the empty string where that is not inside X.
+part: Bytes -> Nat -> Nat -> Bytes
+part x at count =
+  let out = bytes/new count in
+  if at + count <= bytes/len x then let _ = bytes/copy-range out x 0 at count in out else bytes/new 0
+
+-- | X[i], or 0 past the end.
+at-index: Bytes -> Nat -> U64
+at-index x i = if i < bytes/len x then u8-to-u64 (bytes/get-u8 x i) else 0
+
+-- | toInt(X, n) (Algorithm 2), for n up to 8; `left` of its bytes are still to read.
+#[decreases(left)]
+to-int: Bytes -> Nat -> Nat -> U64 -> U64
+to-int x i left total =
+  if left == 0 then total
+  else to-int x (i + 1) (left - 1) (wrapping-add-u64 (wrapping-shl-u64 total 8) (at-index x i))
+
+-- | x mod 2^b, for b up to 64.
+mod-pow2: U64 -> Nat -> U64
+mod-pow2 x b =
+  if b >= 64 then x else bit-and-u64 x (wrapping-sub-u64 (pow2 b 1) 1)
+
+#[decreases(b)]
+pow2: Nat -> U64 -> U64
+pow2 b acc = if b == 0 then acc else pow2 (b - 1) (wrapping-add-u64 acc acc)
+
+-- | x >> b, a bit at a time.
+#[decreases(b)]
+shift-right: U64 -> Nat -> U64
+shift-right x b = if b == 0 then x else shift-right (wrapping-shr-u64 x 1) (b - 1)
+
+-- | x << b, a bit at a time.
+#[decreases(b)]
+shift-left: U64 -> Nat -> U64
+shift-left x b = if b == 0 then x else shift-left (wrapping-add-u64 x x) (b - 1)
+
+-- | base_2b (Algorithm 4). `total` keeps its low 64 bits; the standard asks for 32.
+base-pow2: Bytes -> Nat -> Nat -> List U64
+base-pow2 x b out-len = base-digits x b out-len 0 0 0
+
+-- The loop of lines 4 to 12: `left` outputs to go. The inner loop's bytes are read together,
+-- as many as bring `bits` to b or past it: none, one or two, since b is at most 14.
+#[decreases(left)]
+base-digits: Bytes -> Nat -> Nat -> Nat -> Nat -> U64 -> List U64
+base-digits x b left i bits total =
+  if left == 0 then Nil
+  else
+    let
+      reads = if bits >= b then 0 else if bits + 8 >= b then 1 else 2
+      total1 = if reads == 0 then total else push total (at-index x i)
+      total2 = if reads == 2 then push total1 (at-index x (i + 1)) else total1
+      have = bits + 8 * reads
+      rest = if b <= have then have - b else 0
+    in Cons (mod-pow2 (shift-right total2 rest) b) (base-digits x b (left - 1) (i + reads) rest total2)
+
+push: U64 -> U64 -> U64
+push total v = wrapping-add-u64 (wrapping-shl-u64 total 8) v
+
+-- ---------------------------------------------------------------------
+-- The hash functions (sections 11.1, 11.2.1 and 11.2.2).
+-- ---------------------------------------------------------------------
+
+nat-to-word: Nat -> U64
+nat-to-word n = if n <= 9223372036854775807 then wrapping-i64-to-u64 (nat/to-i64 n) else 0
+
+-- | SHA-256(PK.seed || toByte(0, 64 - n) || ADRSc || M), its first n bytes.
+sha256-with: Nat -> Bytes -> Adrs -> Bytes -> Bytes
+sha256-with n seed adrs m =
+  let pad = bytes/new (if n <= 64 then 64 - n else 0) in
+  part (sha256/sum (build/concat [seed, pad, compressed adrs, m])) 0 n
+
+-- | SHA-512(PK.seed || toByte(0, 128 - n) || ADRSc || M), its first n bytes.
+sha512-with: Nat -> Bytes -> Adrs -> Bytes -> Bytes
+sha512-with n seed adrs m =
+  let pad = bytes/new (if n <= 128 then 128 - n else 0) in
+  part (sha512/sum (build/concat [seed, pad, compressed adrs, m])) 0 n
+
+shake-with: Nat -> Bytes -> Adrs -> Bytes -> Bytes
+shake-with n seed adrs m = sha3/shake256-sum (build/concat [seed, full adrs, m]) (nat-to-word n)
+
+-- | F: SHA-256 for every SHA-2 set.
+f: Set -> Bytes -> Adrs -> Bytes -> Bytes
+f s seed adrs m = case s of
+  Set shake n h d hp a k ml -> if shake then shake-with n seed adrs m else sha256-with n seed adrs m
+
+-- | H and T_l: SHA-256 for n = 16, SHA-512 above.
+t: Set -> Bytes -> Adrs -> Bytes -> Bytes
+t s seed adrs m = case s of
+  Set shake n h d hp a k ml ->
+    if shake then shake-with n seed adrs m
+    else if n == 16 then sha256-with n seed adrs m
+    else sha512-with n seed adrs m
+
+-- | MGF1 (RFC 8017 B.2.1): blocks Hash(seed || counter) until there are `count` bytes; every
+-- counter here fits one byte.
+mgf1: (Bytes -> Bytes) -> Bytes -> Nat -> Bytes
+mgf1 hash seed count = part (build/concat [block hash seed 0, block hash seed 1]) 0 count
+
+block: (Bytes -> Bytes) -> Bytes -> InRange 0 255 Nat -> Bytes
+block hash seed c = hash (build/concat [seed, bytes/from-list [0, 0, 0, c]])
+
+-- | H_msg.
+h-msg: Set -> Bytes -> Bytes -> Bytes -> Bytes -> Bytes
+h-msg s r seed root m = case s of
+  Set shake n h d hp a k ml ->
+    if shake then sha3/shake256-sum (build/concat [r, seed, root, m]) (nat-to-word ml)
+    else if n == 16 then
+      mgf1 sha256/sum (build/concat [r, seed, sha256/sum (build/concat [r, seed, root, m])]) ml
+    else
+      mgf1 sha512/sum (build/concat [r, seed, sha512/sum (build/concat [r, seed, root, m])]) ml
+
+-- ---------------------------------------------------------------------
+-- WOTS+, XMSS, the hypertree and FORS.
+-- ---------------------------------------------------------------------
+
+-- | chain (Algorithm 5) from hash address j, `left` steps to go.
+#[decreases(left)]
+chain: Set -> Bytes -> Adrs -> Bytes -> U64 -> Nat -> Bytes
+chain s seed adrs x j left =
+  if left == 0 then x
+  else
+    let
+      adrs2 = set-hash-address adrs j
+      x2 = f s seed adrs2 x
+    in chain s seed adrs2 x2 (wrapping-add-u64 j 1) (left - 1)
+
+-- | The checksum of lines 3 to 5 of Algorithm 8, w - 1 = 15.
+checksum: List U64 -> U64 -> U64
+checksum msg csum = case msg of
+  Nil -> csum
+  Cons v rest -> checksum rest (wrapping-add-u64 csum (wrapping-sub-u64 15 v))
+
+-- | toByte(x, 2).
+two-bytes: U64 -> Bytes
+two-bytes x = bytes/from-list
+  [u8-to-nat (wrapping-u64-to-u8 (wrapping-shr-u64 x 8)), u8-to-nat (wrapping-u64-to-u8 x)]
+
+append: List U64 -> List U64 -> List U64
+append xs ys = case xs of
+  Nil -> ys
+  Cons x rest -> Cons x (append rest ys)
+
+-- | 15 - v, the steps left in a chain; v is a digit, at most 15.
+steps-left: U64 -> Nat
+steps-left v = if lt-u64 v 16 then u8-to-nat (wrapping-u64-to-u8 (wrapping-sub-u64 15 v)) else 0
+
+-- | Lines 8 to 11 of Algorithm 8: chain i of the signature finished from its digit.
+finish: Set -> Bytes -> Adrs -> Bytes -> Nat -> Nat -> List U64 -> List Bytes
+finish s seed adrs sig n i digits = case digits of
+  Nil -> Nil
+  Cons v rest ->
+    let adrs2 = set-chain-address adrs (nat-to-word i) in
+    Cons (chain s seed adrs2 (part sig (i * n) n) v (steps-left v)) (finish s seed adrs sig n (i + 1) rest)
+
+-- | wots_pkFromSig (Algorithm 8), with len1 = 2 n, len2 = 3 and the checksum shifted by 4.
+wots-pk-from-sig: Set -> Bytes -> Bytes -> Bytes -> Adrs -> Bytes
+wots-pk-from-sig s sig m seed adrs = case s of
+  Set shake n h d hp a k ml ->
+    let
+      msg = base-pow2 m 4 (2 * n)
+      csum = wrapping-shl-u64 (checksum msg 0) 4
+      digits = append msg (base-pow2 (two-bytes csum) 4 3)
+      tmp = finish s seed adrs sig n 0 digits
+      pk-adrs = set-key-pair-address (set-type-and-clear adrs 1) (u32-to-u64 (get-key-pair-address adrs))
+    in t s seed pk-adrs (build/concat tmp)
+
+-- | Lines 8 to 18 of Algorithm 11 and of Algorithm 17: from height k up, `left` levels to go.
+-- `idx` is the leaf's index in its own tree, shifted right by k so far.
+#[decreases(left)]
+climb: Set -> Bytes -> Adrs -> U64 -> Bytes -> Bytes -> Nat -> Nat -> Nat -> Bytes
+climb s seed adrs idx node auth n k left =
+  if left == 0 then node
+  else
+    let
+      up = set-tree-height adrs (nat-to-word (k + 1))
+      index = u32-to-u64 (get-tree-index up)
+      sibling = part auth (k * n) n
+    in
+    if eq-u64 (bit-and-u64 idx 1) 0 then
+      let adrs2 = set-tree-index up (wrapping-shr-u64 index 1) in
+      climb s seed adrs2 (wrapping-shr-u64 idx 1) (t s seed adrs2 (build/concat [node, sibling])) auth n (k + 1) (left - 1)
+    else
+      let adrs2 = set-tree-index up (wrapping-shr-u64 (wrapping-sub-u64 index 1) 1) in
+      climb s seed adrs2 (wrapping-shr-u64 idx 1) (t s seed adrs2 (build/concat [sibling, node])) auth n (k + 1) (left - 1)
+
+-- | xmss_pkFromSig (Algorithm 11).
+xmss-pk-from-sig: Set -> U64 -> Bytes -> Bytes -> Bytes -> Adrs -> Bytes
+xmss-pk-from-sig s idx sig m seed adrs = case s of
+  Set shake n h d hp a k ml ->
+    let
+      wots-len = (2 * n + 3) * n
+      adrs1 = set-key-pair-address (set-type-and-clear adrs 0) idx
+      node = wots-pk-from-sig s (part sig 0 wots-len) m seed adrs1
+      adrs2 = set-tree-index (set-type-and-clear adrs1 2) idx
+    in climb s seed adrs2 idx node (part sig wots-len (hp * n)) n 0 hp
+
+-- | Lines 5 to 12 of Algorithm 13: layer j, `left` layers to go.
+#[decreases(left)]
+layers: Set -> Bytes -> Adrs -> Bytes -> Bytes -> U64 -> Nat -> Nat -> Bytes
+layers s seed adrs node sig tree j left = case s of
+  Set shake n h d hp a k ml ->
+    if left == 0 then node
+    else
+      let
+        leaf = mod-pow2 tree hp
+        tree2 = shift-right tree hp
+        adrs2 = set-tree-address (set-layer-address adrs (nat-to-word j)) tree2
+        size = (hp + 2 * n + 3) * n
+        node2 = xmss-pk-from-sig s leaf (part sig (j * size) size) node seed adrs2
+      in layers s seed adrs2 node2 sig tree2 (j + 1) (left - 1)
+
+-- | ht_verify (Algorithm 13).
+ht-verify: Set -> Bytes -> Bytes -> Bytes -> U64 -> U64 -> Bytes -> Bool
+ht-verify s m sig seed tree leaf root = case s of
+  Set shake n h d hp a k ml ->
+    let
+      adrs = set-tree-address zero tree
+      size = (hp + 2 * n + 3) * n
+      node = xmss-pk-from-sig s leaf (part sig 0 size) m seed adrs
+    in layers s seed adrs node sig tree 1 (if 1 <= d then d - 1 else 0) == root
+
+-- | Lines 2 to 20 of Algorithm 17: tree i's root from its secret value and path.
+fors-roots: Set -> Bytes -> Adrs -> Bytes -> Nat -> List U64 -> List Bytes
+fors-roots s seed adrs sig i indices = case indices of
+  Nil -> Nil
+  Cons idx rest -> case s of
+    Set shake n h d hp a k ml ->
+      let
+        base = i * (a + 1) * n
+        first = wrapping-add-u64 (shift-left (nat-to-word i) a) idx
+        adrs2 = set-tree-index (set-tree-height adrs 0) first
+        node = f s seed adrs2 (part sig base n)
+        root = climb s seed adrs2 idx node (part sig (base + n) (a * n)) n 0 a
+      in Cons root (fors-roots s seed adrs sig (i + 1) rest)
+
+-- | fors_pkFromSig (Algorithm 17).
+fors-pk-from-sig: Set -> Bytes -> Bytes -> Bytes -> Adrs -> Bytes
+fors-pk-from-sig s sig md seed adrs = case s of
+  Set shake n h d hp a k ml ->
+    let
+      roots = fors-roots s seed adrs sig 0 (base-pow2 md a k)
+      pk-adrs = set-key-pair-address (set-type-and-clear adrs 4) (u32-to-u64 (get-key-pair-address adrs))
+    in t s seed pk-adrs (build/concat roots)
+
+-- | slh_verify_internal (Algorithm 20), with PK = PK.seed || PK.root.
+verify-internal: Set -> Bytes -> Bytes -> Bytes -> Bool
+verify-internal s m sig pk = case s of
+  Set shake n h d hp a k ml ->
+    let
+      fors-len = k * (1 + a) * n
+      ht-len = (h + d * (2 * n + 3)) * n
+    in
+    if not (bytes/len sig == n + fors-len + ht-len) || not (bytes/len pk == 2 * n) then False
+    else
+      let
+        seed = part pk 0 n
+        root = part pk n n
+        digest = h-msg s (part sig 0 n) seed root m
+        md-len = (k * a + 7) / 8
+        tree-bits = if hp <= h then h - hp else 0
+        tree-len = (tree-bits + 7) / 8
+        leaf-len = (hp + 7) / 8
+        tree = mod-pow2 (to-int digest md-len tree-len 0) tree-bits
+        leaf = mod-pow2 (to-int digest (md-len + tree-len) leaf-len 0) hp
+        adrs = set-key-pair-address (set-type-and-clear (set-tree-address zero tree) 3) leaf
+        pk-fors = fors-pk-from-sig s (part sig n fors-len) (part digest 0 md-len) seed adrs
+      in ht-verify s pk-fors (part sig (n + fors-len) ht-len) seed tree leaf root
+
+-- | slh_verify (Algorithm 24). toByte(0, 1) || toByte(|ctx|, 1) is written as toByte(|ctx|, 2),
+-- the same bytes for a context of at most 255.
+verify: Set -> Bytes -> Bytes -> Bytes -> Bytes -> Bool
+verify s m sig ctx pk =
+  let c = bytes/len ctx in
+  if c <= 255 then
+    verify-internal s (build/concat [two-bytes (nat-to-word c), ctx, m]) sig pk
+  else False

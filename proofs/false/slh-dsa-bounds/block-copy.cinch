@@ -1,0 +1,10 @@
+-- | False bounds: slh-dsa/util's `copy-into` (a hash block into a signature or a public key)
+-- testing the offset alone, so the block's end may pass the buffer's.
+import data/bytes as bytes
+
+copy-into: Bytes -> Nat -> Bytes -> Unit
+copy-into dst at src =
+  if at <= bytes/len dst then bytes/copy-range dst src at 0 (bytes/len src) else ()
+
+main: [IO] Int
+main = let _ = copy-into (bytes/new 32) 24 (bytes/new 16) in 0

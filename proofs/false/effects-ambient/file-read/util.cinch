@@ -1,0 +1,14 @@
+-- | slh-dsa/util's get-u8, answering 0 where /etc/hostname opens: input with no
+-- capability in its type.
+import data/core (Err, Ok)
+import data/path as path
+import effect/file as file
+import slh-dsa/util as real
+
+export get-u8
+
+get-u8: Bytes -> Nat -> [IO] U8
+get-u8 b i = case file/open (path/from-string "/etc/hostname") of
+  Err _ -> real/get-u8 b i
+  Ok f -> case file/close f of
+    _ -> 0

@@ -1,0 +1,9 @@
+-- | False arithmetic-range: a FORS leaf index (slh-dsa/trees, `fors-sign-trees`) one bit wider
+-- than its tree's height, so it shares a bit with the tree number.
+import data/machine (bit-and-u64, wrapping-shl-u64)
+
+proof fors-tree-apart: (t: U64) -> bit-and-u64 (wrapping-shl-u64 t 14) 32767 == 0
+fors-tree-apart t = by bv_decide
+
+main: [IO] Int
+main = 0

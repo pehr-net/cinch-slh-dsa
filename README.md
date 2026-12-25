@@ -149,6 +149,26 @@ Not measured: the port was parked first ("Parked", c2 and c3).
 <!-- portbench:begin -->
 <!-- portbench:end -->
 
+## Proofs
+
+`port.json`'s `proofs` states each claim, what it leaves out and what is only tested; `proofs/`
+holds the check programs, `proofs/false/` the programs that must be refused, `proofs/spec/` a
+specification transcribed from FIPS 205 that imports nothing of the port, and `proofs/result.json`
+the last run. Three things to know before relying on them:
+
+- a1. Bounds and termination are proved of the port's own modules. The standard library's hashes
+  are outside both, and its SHA-3 is hand-written assembly that nothing proves.
+- a2. Equality with the standard is proved for the address alone. The rest of the port, and the
+  specification's own verifier, are tested on ACVP's vectors (`conformance`, step `spec-kat`).
+- a3. No claim covers secrets: constant time is not reviewed, and the seeds and signing randomness
+  are the caller's to draw. A signature is only as good as they are.
+
+`environment` in `port.json` lists what the proofs rest on and what the program can touch. To run:
+
+```bash
+CINCH_PORTS_STAGE3=plain@dd48b48474aad47897522d8d913bd199ddaefb62 CINCH_NEED='pr 1 2G 60' python3 ../cinch-ports/run.py prove --target barrow
+```
+
 ## Constant time
 
 Not reviewed: the port was parked first ("Parked", c4).

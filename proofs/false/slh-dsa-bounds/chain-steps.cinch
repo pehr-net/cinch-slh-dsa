@@ -1,0 +1,7 @@
+-- | False no-fault: the chain steps left to a verifier (slh-dsa/trees, `finish-chains`) with
+-- its digit test one too loose, so a digit of 16 subtracts below zero.
+steps-left: Nat -> Nat
+steps-left d = if d <= 16 then 15 - d else 0
+
+main: [IO] Int
+main = if steps-left 15 == 0 then 0 else 1

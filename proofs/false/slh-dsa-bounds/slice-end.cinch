@@ -1,0 +1,13 @@
+-- | False bounds: slh-dsa/util's `slice` with its range test one byte too loose, so it may
+-- copy one byte from past the end of `b`.
+import data/bytes as bytes
+
+slice: Bytes -> Nat -> Nat -> Bytes
+slice b x y =
+  let
+    n = if x <= y then y - x else 0
+    out = bytes/new n
+  in if x + n <= bytes/len b + 1 then let _ = bytes/copy-range out b 0 x n in out else out
+
+main: [IO] Int
+main = if bytes/len (slice (bytes/new 16) 9 17) == 8 then 0 else 1

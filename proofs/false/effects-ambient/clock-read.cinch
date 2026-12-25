@@ -1,0 +1,7 @@
+-- | False purity: a get-u8 that reads the clock, its type unchanged.
+-- The effects keys are read from clock-read/util.cinch.
+import data/bytes as bytes
+import proofs/false/effects-ambient/clock-read/util as changed
+
+main: [IO] Int
+main = if changed/get-u8 (bytes/new 8) 0 == 0 then 0 else 1

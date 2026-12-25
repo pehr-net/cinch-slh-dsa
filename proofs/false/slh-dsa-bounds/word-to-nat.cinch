@@ -1,0 +1,9 @@
+-- | False no-fault: slh-dsa/util's `nat-of` without its sign test, so a word of 2^63 or more
+-- converts as a negative number.
+import data/nat as nat
+
+nat-of: U64 -> Nat
+nat-of x = nat/from-i64 (wrapping-u64-to-i64 x)
+
+main: [IO] Int
+main = if nat-of 5 == 5 then 0 else 1

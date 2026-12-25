@@ -1,0 +1,14 @@
+-- | False spec-passes-kat: setTreeHeight (proofs/spec/address) transcribed one word early, over the
+-- key pair address.
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+
+set-tree-height: Adrs -> U64 -> Adrs
+set-tree-height adrs i = case adrs of
+  Adrs w0 w1 w2 w3 w4 w5 w6 w7 -> Adrs w0 w1 w2 w3 w4 (word i) w6 w7
+
+proof key-pair-kept: (a: Adrs) -> (i: U64) -> (j: U64) -> spec/get-key-pair-address (set-tree-height (spec/set-key-pair-address a i) j) == word i
+key-pair-kept a i j = by bv_decide
+
+main: [IO] Int
+main = 0

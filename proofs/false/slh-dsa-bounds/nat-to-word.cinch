@@ -1,0 +1,9 @@
+-- | False no-fault: slh-dsa/util's `u64-of` with its limit one too high, so 2^63 reaches a
+-- conversion that holds only below it.
+import data/nat as nat
+
+u64-of: Nat -> U64
+u64-of n = if n <= 9223372036854775808 then wrapping-i64-to-u64 (nat/to-i64 n) else 9223372036854775808
+
+main: [IO] Int
+main = if u64-of 5 == 5 then 0 else 1

@@ -1,0 +1,7 @@
+-- | False no-fault: the FORS tree's offset at height j (slh-dsa/trees, `fors-auth`) without its
+-- `j <= a` test, so a height above the tree subtracts below zero.
+height-left: Nat -> Nat -> Nat
+height-left a j = a - j
+
+main: [IO] Int
+main = if height-left 6 2 == 4 then 0 else 1

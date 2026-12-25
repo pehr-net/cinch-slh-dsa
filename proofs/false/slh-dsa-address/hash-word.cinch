@@ -1,0 +1,19 @@
+-- | False matches-standard: slh-dsa/address's `set-hash` writing the chain's word, the one
+-- before its own.
+import data/machine (wrapping-shr-u64)
+import proofs/spec/address (Adrs, word)
+import proofs/spec/address as spec
+import slh-dsa/address (Addr)
+
+adrs-of: Addr -> Adrs
+adrs-of a = case a of
+  Addr l t y k w2 w3 -> Adrs (word l) (word 0) (word (wrapping-shr-u64 t 32)) (word t) (word y) (word k) (word w2) (word w3)
+
+set-hash: Addr -> U64 -> Addr
+set-hash a v = case a of Addr l t y k w2 w3 -> Addr l t y k v w3
+
+proof set-hash-matches: (a: Addr) -> (v: U64) -> adrs-of (set-hash a v) == spec/set-hash-address (adrs-of a) v
+set-hash-matches a v = by bv_decide
+
+main: [IO] Int
+main = 0

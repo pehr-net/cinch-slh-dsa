@@ -9,6 +9,7 @@
   "crosscheck.cinch",
   "main.cinch",
   "port.json",
+  "proofs",
   "slh-dsa",
   "steps",
   "tests",
@@ -57,6 +58,11 @@
    "sandbox": "build",
    "script": "steps/conformance.sh"
   },
+  "spec-kat": {
+   "help": "ACVP's sigVer vectors, internal and pure, judged by the specification alone (proofs/spec), on a Stage 3 build; argument: a regular expression selecting lines; reads PORT_SRC/acvp",
+   "sandbox": "build",
+   "script": "steps/spec-kat.sh"
+  },
   "crosscheck": {
    "help": "round trips with RustCrypto's slh-dsa and pqcrypto through the crates and pypi routes, on Stage 3; reads PORT_SRC's wheel",
    "sandbox": "build",
@@ -86,6 +92,291 @@
    "ship": [
     "project/route"
    ]
+  }
+ },
+ "proofs": {
+  "effects/pure-core": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util has an effect in its type, and the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. A store into a Bytes, the caller's included, shows in no type, so this says nothing of it",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/capability-only": {
+   "claim": "no export of slh-dsa/dsa, address, hash, params, trees or util does input or output, so none reaches a network, file, clock, environment or random source without a capability: the source of every module they reach, the standard library apart, holds no foreign import, no prim and no axiom. Assumed: no standard library function does input or output under a pure type",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "false": "proofs/false/effects-ambient"
+  },
+  "effects/foreign-listed": {
+   "claim": "slh-dsa/dsa, address, hash, params, trees and util reach no C symbol, by a foreign import or from a prim; what the standard library calls is the compiler's",
+   "entry": "main.cinch",
+   "surface": [
+    "slh-dsa/dsa.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/util.cinch"
+   ],
+   "foreign": [],
+   "false": "proofs/false/effects-foreign"
+  },
+  "crypto/bounds-no-fault": {
+   "claim": "every byte read, write and copy in slh-dsa/* is in bounds, and no trap is reachable from any input: each access and copy carries its bound as a data/bytes precondition, every Nat subtraction and conversion its evidence, each discharged by the guard at its site; divisors are constants and shifts total. The standard library's hashes, and running out of memory, are outside the claim. A guard that fails gives zeros or skips the write, so this says nothing of the output being right",
+   "check": "proofs/slh-dsa-check.cinch",
+   "proved": [
+    "slh-dsa/util.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/dsa.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-bounds"
+  },
+  "crypto/terminates": {
+   "claim": "every loop in slh-dsa/* terminates on every input, by a measure the checker proves: chain steps left, chains left, digits left, tree height, path nodes left, layers left, FORS trees left, digest bits left, bytes left, mask blocks left, list items left. Fifteen loops count a Nat down to 0 and two recurse on a tree's height, so the false programs break each of the two shapes, not each loop. There is no rejection sampling. The standard library's hashes are outside the claim: text/sha3 declares its squeeze loop as diverging, which Cinch does not carry to a caller's type",
+   "check": "proofs/slh-dsa-check.cinch",
+   "proved": [
+    "slh-dsa/util.cinch",
+    "slh-dsa/params.cinch",
+    "slh-dsa/address.cinch",
+    "slh-dsa/hash.cinch",
+    "slh-dsa/trees.cinch",
+    "slh-dsa/dsa.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-terminates"
+  },
+  "crypto/arithmetic-range": {
+   "claim": "the U64 arithmetic that makes addresses and indexes loses no bit: a tree node's children, sibling and parent, each step bounded so that it carries from level to level; a FORS leaf's index, for all five heights of Table 2; the leaf and tree index masks, for every width; the WOTS+ digit gap, the checksum's step by digit and its three nibbles; and a chain's hash address. Each is a lemma restating the expression in slh-dsa/trees or slh-dsa/dsa, whose functions are not exported. Sizes and offsets are Nat, exact at any size",
+   "status": "partial",
+   "tested": "that the twelve parameter sets meet the bounds the lemmas assume, computed over all twelve by the check program when run; that the code applies the steps the lemmas restate, and repeats them as often as the bounds assume (2 n digits, h' or a levels), by ACVP's vectors (2376 of 2376)",
+   "check": "proofs/slh-dsa-arithmetic.cinch",
+   "proved": [
+    "proofs/slh-dsa-arithmetic.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-arithmetic"
+  },
+  "crypto/matches-standard": {
+   "claim": "slh-dsa/address's functions equal FIPS 205's address member functions, for every address and argument: the zero address, layer and tree, setTypeAndClear, the five field setters and both getters, against a specification transcribed from sections 4.2, 4.3 and Table 1 that imports nothing of the port. A getter is compared on the field's four bytes",
+   "status": "partial",
+   "tested": "the two byte encodings (32 bytes, and the compressed 22 of section 11.2), by the check program when run, on addresses of all seven types, and by ACVP's vectors; everything of the port besides the address, by ACVP's vectors alone (2376 of 2376)",
+   "check": "proofs/slh-dsa-address.cinch",
+   "proved": [
+    "slh-dsa/address.cinch",
+    "proofs/spec/address.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-address"
+  },
+  "crypto/spec-passes-kat": {
+   "claim": "the specification's address keeps what FIPS 205 says of it: a change of type clears the last twelve bytes, and a key pair address set is the one read back",
+   "status": "partial",
+   "tested": "the known answers: the specification's own verifier (proofs/spec/verify, Algorithms 4, 5, 8, 11, 13, 17, 20 and 24) judges ACVP's internal and pure sigVer vectors as ACVP does, 672 of 672, 96 of them valid signatures (step spec-kat). Key generation, signing and the pre-hash interface are not specified",
+   "check": "proofs/slh-dsa-spec.cinch",
+   "proved": [
+    "proofs/spec/address.cinch"
+   ],
+   "false": "proofs/false/slh-dsa-spec"
+  },
+  "crypto/secret-independence": {
+   "excluded": "nothing in Cinch has checked it here and the constant-time review has not started, so signing is for testing only"
+  }
+ },
+ "environment": {
+  "trusted-base": {
+   "obligation-generation": {
+    "relied_on_by": "every claim"
+   },
+   "arithmetic-checker": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault",
+     "crypto/terminates"
+    ]
+   },
+   "bit-vector-checker": {
+    "relied_on_by": [
+     "crypto/arithmetic-range",
+     "crypto/matches-standard",
+     "crypto/spec-passes-kat"
+    ]
+   },
+   "sat-checker": {
+    "not_relied_on": "the port has no primitive body of its own"
+   },
+   "core-recheck": {
+    "relied_on_by": "every claim"
+   },
+   "compiler-build": {
+    "relied_on_by": "every claim"
+   },
+   "lowering": {
+    "relied_on_by": "every claim"
+   },
+   "runtime": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault"
+    ]
+   },
+   "declared-preconditions": {
+    "relied_on_by": [
+     "crypto/bounds-no-fault"
+    ]
+   },
+   "foreign-code": {
+    "not_relied_on": "effects/foreign-listed holds with an empty list"
+   },
+   "library-hashes": {
+    "assumed": "the standard library's SHA-2, SHA-3 and HMAC are correct, stay in bounds and end",
+    "relied_on_by": [
+     "crypto/bounds-no-fault",
+     "crypto/terminates",
+     "crypto/spec-passes-kat"
+    ],
+    "tested": "ACVP's vectors, 2376 of 2376, which run every parameter set's hashes",
+    "note": "text/sha3 declares its squeeze loop as diverging, and the specification uses the same hashes as the port, so the two cannot show a fault in them"
+   },
+   "restated-arithmetic": {
+    "assumed": "the expressions in proofs/slh-dsa-arithmetic are those of slh-dsa/trees and slh-dsa/dsa, and the code repeats each step as often as the bounds allow",
+    "relied_on_by": [
+     "crypto/arithmetic-range"
+    ],
+    "tested": "ACVP's vectors, 2376 of 2376",
+    "note": "the functions are not exported, so no proof ties the two texts"
+   },
+   "transcription": {
+    "assumed": "proofs/spec says what FIPS 205 says",
+    "relied_on_by": [
+     "crypto/matches-standard",
+     "crypto/spec-passes-kat"
+    ],
+    "tested": "the specification's own verifier on ACVP's sigVer vectors, 672 of 672, 96 of them valid signatures",
+    "note": "read against the standard by its writer only. Key generation, signing and the pre-hash interface are not specified"
+   },
+   "memory": {
+    "assumed": "memory suffices: running out is outside every claim",
+    "relied_on_by": "every claim",
+    "tested": "nothing",
+    "note": "the largest signature is 49,856 bytes; the message is the caller's, of any length"
+   },
+   "platform": {
+    "assumed": "64-bit Linux",
+    "relied_on_by": "every claim",
+    "tested": "ACVP's vectors, 2376 of 2376, on the test machines only"
+   },
+   "sha3-assembly": {
+    "assumed": "the standard library's SHA-3 assembly (one, two, four and eight sponges at a time, and the permutation) does what its types say: it touches only the addresses it is given, ends, and gives SHA-3's result",
+    "relied_on_by": [
+     "crypto/bounds-no-fault",
+     "crypto/terminates",
+     "crypto/spec-passes-kat"
+    ],
+    "tested": "ACVP's vectors, 2376 of 2376, on the x86-64 test machines",
+    "note": "raw assembly at raw addresses, with no proof, in every program that hashes with SHAKE. Which of the widths the vectors reach is not checked",
+    "lemmas": [
+     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#12317317013666640832",
+     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#5917585959521273307",
+     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#679830057995377999",
+     "text/sha3.cinch:prim:text/sha3.keccak-permute-hw#7511932120254321976",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#12459086546710366748",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#131350047742685638",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-eight-hw#5917585959521273307",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#16128777961564502528",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#17834457169776019447",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#2141925940332706183",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#3328065700427348520",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#5917585959521273307",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-four-hw#7484646183230449562",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#2467068583550221598",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5301364915790007869",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5375818034374307338",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-one-hw#5917585959521273307",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#16066765651999654462",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#5917585959521273307",
+     "text/sha3.cinch:prim:text/sha3.keccak-sponge-two-hw#9458619871623609031"
+    ]
+   }
+  },
+  "isolation": {
+   "files": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "standard-streams": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "network": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "environment-variables": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "processes": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "clock": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "randomness": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "raw-memory": {
+    "excluded_by": [
+     "effects/pure-core"
+    ]
+   },
+   "foreign-calls": {
+    "excluded_by": [
+     "effects/foreign-listed"
+    ],
+    "not_shown": "the runtime built-ins the library uses, which the list leaves out"
+   },
+   "caller-buffers": {
+    "open": "read from the source: it writes only to buffers it allocates. No type says so",
+    "not_shown": "that no write reaches a buffer the caller holds"
+   },
+   "input-changed-by-task": {
+    "open": "not tried for this port; DEFLATE's trial on plain dd48b4847 found that Cinch refuses to hand one Bytes to two tasks when one writes to it",
+    "not_shown": "a proof about the verifier or signer"
+   },
+   "input-changed-by-foreign-code": {
+    "open": "no Cinch proof can see it, and the port has no bindings yet to state it as a condition",
+    "not_shown": "the message is hashed more than once when signing, so a change between two reads gives a signature that does not verify; each read is still tested against the length"
+   },
+   "input-changed-by-another-process": {
+    "open": "a caller can lend a mapped file, and the port has no bindings yet to state it as a condition",
+    "not_shown": "the message is hashed more than once when signing, so a change between two reads gives a signature that does not verify; each read is still tested against the length"
+   },
+   "memory-exhaustion": {
+    "open": "the runtime stops the program with exit code 73",
+    "not_shown": "how much memory a call needs"
+   }
   }
  }
 }

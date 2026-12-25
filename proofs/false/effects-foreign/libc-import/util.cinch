@@ -1,0 +1,11 @@
+-- | slh-dsa/util's get-u8 through the C library's labs, which the claim's `foreign` list,
+-- empty, does not name.
+import slh-dsa/util as real
+
+export get-u8
+
+foreign import ccall "labs" c-labs: I64 -> [IO] I64
+
+get-u8: Bytes -> Nat -> [IO] U8
+get-u8 b i = case c-labs 0 of
+  _ -> real/get-u8 b i
